@@ -540,6 +540,11 @@
       border: 1px solid var(--border);
     }
 
+    .batch-preview-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 14px 28px rgba(0, 177, 79, 0.16);
+    }
+
     .batch-preview-card img {
       width: 72px;
       height: 72px;
@@ -567,6 +572,61 @@
       display: grid;
       gap: 12px;
       margin-top: 8px;
+    }
+
+    .batch-entry-shell {
+      display: grid;
+      grid-template-columns: minmax(220px, 280px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .batch-current-preview {
+      display: grid;
+      gap: 10px;
+    }
+
+    .batch-current-preview img {
+      width: 100%;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--surface-strong);
+      object-fit: cover;
+      box-shadow: var(--shadow);
+    }
+
+    .batch-progress {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(0, 177, 79, 0.12);
+      color: var(--accent-dark);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .batch-entry-form,
+    .batch-completed {
+      display: grid;
+      gap: 14px;
+      padding: 18px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--surface-strong);
+    }
+
+    .batch-entry-form h4,
+    .batch-completed h4 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .batch-entry-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
     .batch-review-header {
@@ -665,6 +725,10 @@
     @media (max-width: 980px) {
       .hero,
       .content-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .batch-entry-shell {
         grid-template-columns: 1fr;
       }
 
@@ -769,14 +833,14 @@
 
         <section class="ocr-panel" aria-labelledby="ocrTitle">
           <div>
-            <h3 id="ocrTitle">Import Grab Screenshot</h3>
-            <p>Upload one or more Grab earnings screenshots and extract date, income, tips, incentives, expenses, online hours, and trips for review before saving.</p>
+            <h3 id="ocrTitle">Batch Screenshot Entry</h3>
+            <p>Upload multiple Grab screenshots, review them one by one, and enter the record details manually for a faster and more stable workflow on iPhone Safari and desktop browsers.</p>
           </div>
 
           <div class="upload-box">
             <input id="ocrImageInput" type="file" accept="image/*" multiple>
             <div class="actions">
-              <button class="btn btn-secondary" type="button" id="analyzeImageBtn">Run Batch OCR</button>
+              <button class="btn btn-secondary" type="button" id="startBatchBtn">Start Batch Entry</button>
               <button class="btn btn-secondary" type="button" id="clearImageBtn">Clear Batch</button>
             </div>
             <div id="ocrStatus" class="status-chip">No image selected</div>
@@ -787,37 +851,101 @@
           <div id="batchReviewSection" class="batch-review" hidden>
             <div class="batch-review-header">
               <div>
-                <h4>Review Extracted Results</h4>
-                <p>Edit any row before saving. Duplicate rows are blocked automatically.</p>
+                <h4>Manual Batch Entry</h4>
+                <p>Enter each screenshot manually, move through the queue, and save only completed non-duplicate records.</p>
               </div>
               <div class="actions">
-                <button class="btn btn-primary" type="button" id="saveAllBtn">Save All</button>
+                <button class="btn btn-primary" type="button" id="saveAllBtn">Save All Completed</button>
                 <button class="btn btn-secondary" type="button" id="clearBatchBtn">Clear Batch</button>
               </div>
             </div>
 
-            <div class="batch-table-scroll">
-              <table class="batch-review-table">
-                <thead>
-                  <tr>
-                    <th>Screenshot</th>
-                    <th>Date</th>
-                    <th>Income</th>
-                    <th>Tips</th>
-                    <th>Incentives</th>
-                    <th>Expenses</th>
-                    <th>Online Hours</th>
-                    <th>Trips</th>
-                    <th>Review</th>
-                  </tr>
-                </thead>
-                <tbody id="batchReviewTableBody"></tbody>
-              </table>
+            <div class="batch-entry-shell">
+              <div class="batch-current-preview">
+                <div id="batchProgress" class="batch-progress">0 / 0</div>
+                <img id="batchCurrentImage" src="" alt="Selected Grab screenshot preview" hidden>
+                <div class="batch-file-cell">
+                  <strong id="batchCurrentFileName">No screenshot selected</strong>
+                  <span id="batchCurrentFileMeta">Choose one or more images to begin.</span>
+                </div>
+              </div>
+
+              <div class="batch-entry-form">
+                <h4>Current Screenshot</h4>
+                <div class="field-grid">
+                  <label>
+                    Date
+                    <input id="batchDate" type="date">
+                  </label>
+                  <label>
+                    Income
+                    <input id="batchIncome" type="number" min="0" step="0.01" placeholder="0.00">
+                  </label>
+                </div>
+
+                <div class="field-grid">
+                  <label>
+                    Tips
+                    <input id="batchTips" type="number" min="0" step="0.01" placeholder="0.00">
+                  </label>
+                  <label>
+                    Incentives
+                    <input id="batchIncentives" type="number" min="0" step="0.01" placeholder="0.00">
+                  </label>
+                </div>
+
+                <div class="field-grid">
+                  <label>
+                    Expenses
+                    <input id="batchExpenses" type="number" min="0" step="0.01" placeholder="0.00">
+                  </label>
+                  <label>
+                    Online Hours
+                    <input id="batchOnlineHours" type="number" min="0" step="0.1" placeholder="0.0">
+                  </label>
+                </div>
+
+                <div class="field-grid">
+                  <label>
+                    Trips
+                    <input id="batchTrips" type="number" min="0" step="1" placeholder="0">
+                  </label>
+                  <div></div>
+                </div>
+
+                <div class="batch-entry-actions">
+                  <button class="btn btn-secondary" type="button" id="copyPreviousDateBtn">Copy Previous Date</button>
+                  <button class="btn btn-secondary" type="button" id="nextImageBtn">Next Image</button>
+                  <button class="btn btn-primary" type="button" id="saveCurrentBtn">Save Current</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="batch-completed">
+              <h4>Batch Review</h4>
+              <div class="batch-table-scroll">
+                <table class="batch-review-table">
+                  <thead>
+                    <tr>
+                      <th>Screenshot</th>
+                      <th>Date</th>
+                      <th>Income</th>
+                      <th>Tips</th>
+                      <th>Incentives</th>
+                      <th>Expenses</th>
+                      <th>Online Hours</th>
+                      <th>Trips</th>
+                      <th>Review</th>
+                    </tr>
+                  </thead>
+                  <tbody id="batchReviewTableBody"></tbody>
+                </table>
+              </div>
             </div>
           </div>
 
           <p class="mini-note">
-            OCR uses on-device processing in the browser. Batch processing runs one image at a time and works in desktop browsers plus iPhone/iPad Safari.
+            The app keeps the screenshots on your device, stores saved records in Local Storage, and is designed to stay responsive on iPhone and iPad Safari.
           </p>
         </section>
 
@@ -907,7 +1035,6 @@
     </section>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script>
     // Storage keys are grouped here so app data and theme settings remain easy to maintain.
     const STORAGE_KEYS = {
@@ -938,13 +1065,27 @@
       exportCsvBtn: document.getElementById("exportCsvBtn"),
       exportPdfBtn: document.getElementById("exportPdfBtn"),
       ocrImageInput: document.getElementById("ocrImageInput"),
-      analyzeImageBtn: document.getElementById("analyzeImageBtn"),
+      startBatchBtn: document.getElementById("startBatchBtn"),
       clearImageBtn: document.getElementById("clearImageBtn"),
       batchPreviewList: document.getElementById("batchPreviewList"),
       batchReviewSection: document.getElementById("batchReviewSection"),
       batchReviewTableBody: document.getElementById("batchReviewTableBody"),
       saveAllBtn: document.getElementById("saveAllBtn"),
       clearBatchBtn: document.getElementById("clearBatchBtn"),
+      batchProgress: document.getElementById("batchProgress"),
+      batchCurrentImage: document.getElementById("batchCurrentImage"),
+      batchCurrentFileName: document.getElementById("batchCurrentFileName"),
+      batchCurrentFileMeta: document.getElementById("batchCurrentFileMeta"),
+      batchDate: document.getElementById("batchDate"),
+      batchIncome: document.getElementById("batchIncome"),
+      batchTips: document.getElementById("batchTips"),
+      batchIncentives: document.getElementById("batchIncentives"),
+      batchExpenses: document.getElementById("batchExpenses"),
+      batchOnlineHours: document.getElementById("batchOnlineHours"),
+      batchTrips: document.getElementById("batchTrips"),
+      copyPreviousDateBtn: document.getElementById("copyPreviousDateBtn"),
+      nextImageBtn: document.getElementById("nextImageBtn"),
+      saveCurrentBtn: document.getElementById("saveCurrentBtn"),
       installBanner: document.getElementById("installBanner"),
       installBannerText: document.getElementById("installBannerText"),
       dismissInstallBannerBtn: document.getElementById("dismissInstallBannerBtn"),
@@ -961,7 +1102,7 @@
 
     let records = loadRecords().map(normalizeRecord);
     let batchFiles = [];
-    let batchResults = [];
+    let currentBatchIndex = 0;
     let deferredInstallPrompt = null;
     initialize();
 
@@ -983,11 +1124,23 @@
       elements.darkModeToggle.addEventListener("change", toggleTheme);
       elements.recordsTableBody.addEventListener("click", handleTableActions);
       elements.ocrImageInput.addEventListener("change", handleImageSelection);
-      elements.analyzeImageBtn.addEventListener("click", runOcrImport);
+      elements.startBatchBtn.addEventListener("click", startBatchEntry);
       elements.clearImageBtn.addEventListener("click", clearSelectedImage);
       elements.saveAllBtn.addEventListener("click", saveAllBatchRecords);
       elements.clearBatchBtn.addEventListener("click", clearSelectedImage);
-      elements.batchReviewTableBody.addEventListener("change", handleBatchReviewInput);
+      elements.batchPreviewList.addEventListener("click", handleBatchPreviewClick);
+      elements.copyPreviousDateBtn.addEventListener("click", copyPreviousBatchDate);
+      elements.nextImageBtn.addEventListener("click", goToNextBatchImage);
+      elements.saveCurrentBtn.addEventListener("click", saveCurrentBatchRow);
+      [
+        elements.batchDate,
+        elements.batchIncome,
+        elements.batchTips,
+        elements.batchIncentives,
+        elements.batchExpenses,
+        elements.batchOnlineHours,
+        elements.batchTrips
+      ].forEach((input) => input.addEventListener("input", syncCurrentBatchForm));
       elements.dismissInstallBannerBtn.addEventListener("click", dismissInstallBanner);
     }
 
@@ -1286,111 +1439,56 @@
         fileName: file.name,
         imageDataUrl: await readFileAsDataUrl(file),
         screenshotSignature: buildScreenshotSignature(file),
-        status: "Ready",
-        tone: "success"
+        entry: createEmptyBatchEntry(file)
       })));
 
-      batchResults = [];
+      currentBatchIndex = 0;
+      markBatchDuplicates();
       renderBatchPreviewList();
+      renderBatchEntryPanel();
       renderBatchReviewTable();
-      setOcrStatus(`${batchFiles.length} image${batchFiles.length === 1 ? "" : "s"} ready for OCR`, "success");
+      setOcrStatus(`${batchFiles.length} image${batchFiles.length === 1 ? "" : "s"} loaded for manual entry.`, "success");
     }
 
-    function clearSelectedImage() {
-      elements.ocrImageInput.value = "";
-      batchFiles = [];
-      batchResults = [];
-      renderBatchPreviewList();
-      renderBatchReviewTable();
-      setOcrStatus("No image selected");
-    }
-
-    async function runOcrImport() {
+    function startBatchEntry() {
       if (!batchFiles.length) {
         alert("Please choose one or more Grab screenshots first.");
         return;
       }
 
-      if (!window.Tesseract) {
-        setOcrStatus("OCR library failed to load", "error");
-        alert("The OCR library could not be loaded. Please check your internet connection and refresh the page.");
-        return;
-      }
+      renderBatchPreviewList();
+      renderBatchEntryPanel();
+      renderBatchReviewTable();
+      setOcrStatus(`Manual batch entry started. Image ${currentBatchIndex + 1} of ${batchFiles.length}.`, "success");
+    }
 
-      batchResults = [];
-      let failedCount = 0;
+    function clearSelectedImage() {
+      elements.ocrImageInput.value = "";
+      batchFiles = [];
+      currentBatchIndex = 0;
+      renderBatchPreviewList();
+      renderBatchEntryPanel();
+      renderBatchReviewTable();
+      setOcrStatus("No image selected");
+    }
 
-      for (let index = 0; index < batchFiles.length; index += 1) {
-        const fileEntry = batchFiles[index];
-        fileEntry.status = `Processing ${index + 1} of ${batchFiles.length}`;
-        fileEntry.tone = "busy";
-        renderBatchPreviewList();
-        setOcrStatus(`Running OCR on image ${index + 1} of ${batchFiles.length}...`, "busy");
-
-        try {
-          const imageBitmap = await loadImageBitmap(fileEntry.imageDataUrl);
-          const fullText = await recognizeCanvasText(renderImageRegion(imageBitmap), "eng+chi_sim");
-          const dayBubbleCanvas = extractSelectedDayBubble(imageBitmap);
-          const dayText = dayBubbleCanvas ? await recognizeCanvasText(dayBubbleCanvas, "eng") : "";
-          const parsed = parseGrabScreenshotText(fullText, dayText);
-
-          batchResults.push({
-            id: fileEntry.id,
-            fileName: fileEntry.fileName,
-            screenshotSignature: fileEntry.screenshotSignature,
-            date: parsed.date,
-            income: parsed.income,
-            tips: parsed.tips,
-            incentives: parsed.incentives,
-            expenses: parsed.expenses,
-            onlineHours: parsed.onlineHours,
-            trips: parsed.trips,
-            notes: parsed.notes,
-            status: "Ready",
-            duplicateReason: "",
-            isDuplicate: false
-          });
-
-          fileEntry.status = "OCR complete";
-          fileEntry.tone = "success";
-        } catch (error) {
-          failedCount += 1;
-          console.error(`OCR import failed for ${fileEntry.fileName}.`, error);
-          fileEntry.status = "OCR failed";
-          fileEntry.tone = "error";
-
-          batchResults.push({
-            id: fileEntry.id,
-            fileName: fileEntry.fileName,
-            screenshotSignature: fileEntry.screenshotSignature,
-            date: "",
-            income: 0,
-            tips: 0,
-            incentives: 0,
-            expenses: 0,
-            onlineHours: 0,
-            trips: 0,
-            notes: "OCR could not read this screenshot. You can edit the row manually before saving.",
-            status: "Needs review",
-            duplicateReason: "",
-            isDuplicate: false
-          });
-        }
-
-        markBatchDuplicates();
-        renderBatchPreviewList();
-        renderBatchReviewTable();
-      }
-
-      if (batchResults.length === 1 && !batchResults[0].isDuplicate) {
-        applyOcrResultToForm(batchResults[0]);
-      }
-
-      if (failedCount > 0) {
-        setOcrStatus(`Batch OCR finished with ${failedCount} image${failedCount === 1 ? "" : "s"} needing review.`, "error");
-      } else {
-        setOcrStatus("Batch OCR complete. Review the table before saving.", "success");
-      }
+    function createEmptyBatchEntry(file) {
+      return {
+        id: `${Date.now()}-${file.name}`,
+        fileName: file.name,
+        screenshotSignature: buildScreenshotSignature(file),
+        date: "",
+        income: 0,
+        tips: 0,
+        incentives: 0,
+        expenses: 0,
+        onlineHours: 0,
+        trips: 0,
+        isCompleted: false,
+        isDuplicate: false,
+        duplicateReason: "",
+        status: "Pending"
+      };
     }
 
     function setOcrStatus(message, tone = "") {
@@ -1401,36 +1499,6 @@
       }
     }
 
-    function applyOcrResultToForm(parsed) {
-      if (parsed.date) {
-        elements.date.value = parsed.date;
-      }
-
-      if (parsed.onlineHours > 0) {
-        elements.hoursWorked.value = parsed.onlineHours.toFixed(1);
-      }
-
-      elements.income.value = parsed.income.toFixed(2);
-      elements.tips.value = parsed.tips.toFixed(2);
-      elements.incentives.value = parsed.incentives.toFixed(2);
-      elements.expenses.value = parsed.expenses.toFixed(2);
-    }
-
-    function renderOcrResults(parsed) {
-      const resultItems = [
-        ["Date", parsed.date || "Not found"],
-        ["Income", currencyFormatter.format(parsed.income)],
-        ["Tips", currencyFormatter.format(parsed.tips)],
-        ["Incentives", currencyFormatter.format(parsed.incentives)],
-        ["Expenses", currencyFormatter.format(parsed.expenses)],
-        ["Online Hours", parsed.onlineHours > 0 ? `${parsed.onlineHours.toFixed(1)} hrs` : "Not found"],
-        ["Trips", parsed.trips > 0 ? `${parsed.trips}` : "Not found"],
-        ["Notes", parsed.notes || "No extra notes"]
-      ];
-
-      return resultItems;
-    }
-
     function renderBatchPreviewList() {
       if (!batchFiles.length) {
         elements.batchPreviewList.hidden = true;
@@ -1439,82 +1507,87 @@
       }
 
       elements.batchPreviewList.hidden = false;
-      elements.batchPreviewList.innerHTML = batchFiles.map((item) => `
-        <article class="batch-preview-card">
+      elements.batchPreviewList.innerHTML = batchFiles.map((item, index) => `
+        <article class="batch-preview-card ${index === currentBatchIndex ? "active" : ""}" data-batch-index="${index}">
           <img src="${item.imageDataUrl}" alt="${escapeHtml(item.fileName)} preview">
           <div class="batch-preview-meta">
             <strong>${escapeHtml(item.fileName)}</strong>
             <span>${formatFileSize(item.file.size || 0)}</span>
-            <div class="status-chip ${item.tone || ""}" style="margin-top:8px;">${escapeHtml(item.status)}</div>
+            <div class="status-chip ${item.entry.isDuplicate ? "error" : item.entry.isCompleted ? "success" : ""}" style="margin-top:8px;">${escapeHtml(buildBatchStatus(item.entry))}</div>
           </div>
         </article>
       `).join("");
     }
 
-    function renderBatchReviewTable() {
-      if (!batchResults.length) {
+    function renderBatchEntryPanel() {
+      const currentItem = batchFiles[currentBatchIndex];
+      if (!currentItem) {
         elements.batchReviewSection.hidden = true;
-        elements.batchReviewTableBody.innerHTML = "";
+        elements.batchCurrentImage.hidden = true;
+        elements.batchCurrentImage.removeAttribute("src");
+        elements.batchCurrentFileName.textContent = "No screenshot selected";
+        elements.batchCurrentFileMeta.textContent = "Choose one or more images to begin.";
+        elements.batchProgress.textContent = "0 / 0";
+        applyBatchEntryToInputs(createEmptyBatchEntry({ name: "", size: 0, lastModified: 0 }));
         return;
       }
 
       elements.batchReviewSection.hidden = false;
-      elements.batchReviewTableBody.innerHTML = batchResults.map((row) => `
-        <tr>
-          <td class="batch-file-cell">
-            <strong>${escapeHtml(row.fileName)}</strong>
-            <span>${row.screenshotSignature}</span>
-          </td>
-          <td><input type="date" value="${row.date || ""}" data-id="${row.id}" data-field="date"></td>
-          <td><input type="number" min="0" step="0.01" value="${row.income.toFixed(2)}" data-id="${row.id}" data-field="income"></td>
-          <td><input type="number" min="0" step="0.01" value="${row.tips.toFixed(2)}" data-id="${row.id}" data-field="tips"></td>
-          <td><input type="number" min="0" step="0.01" value="${row.incentives.toFixed(2)}" data-id="${row.id}" data-field="incentives"></td>
-          <td><input type="number" min="0" step="0.01" value="${row.expenses.toFixed(2)}" data-id="${row.id}" data-field="expenses"></td>
-          <td><input type="number" min="0" step="0.1" value="${row.onlineHours.toFixed(1)}" data-id="${row.id}" data-field="onlineHours"></td>
-          <td><input type="number" min="0" step="1" value="${row.trips}" data-id="${row.id}" data-field="trips"></td>
-          <td class="batch-note ${row.isDuplicate ? "duplicate" : "ready"}">
-            <strong>${row.isDuplicate ? "Duplicate blocked" : row.status}</strong>
-            <span>${escapeHtml(row.duplicateReason || row.notes || "Ready to save")}</span>
-          </td>
-        </tr>
-      `).join("");
+      elements.batchProgress.textContent = `${currentBatchIndex + 1} / ${batchFiles.length}`;
+      elements.batchCurrentImage.hidden = false;
+      elements.batchCurrentImage.src = currentItem.imageDataUrl;
+      elements.batchCurrentFileName.textContent = currentItem.fileName;
+      elements.batchCurrentFileMeta.textContent = `${formatFileSize(currentItem.file.size || 0)} | ${buildBatchStatus(currentItem.entry)}`;
+      applyBatchEntryToInputs(currentItem.entry);
+      elements.copyPreviousDateBtn.disabled = currentBatchIndex === 0;
+      elements.nextImageBtn.disabled = currentBatchIndex >= batchFiles.length - 1;
     }
 
-    function handleBatchReviewInput(event) {
-      const target = event.target;
-      if (!(target instanceof HTMLInputElement)) {
+    function renderBatchReviewTable() {
+      if (!batchFiles.length) {
+        elements.batchReviewTableBody.innerHTML = "";
         return;
       }
 
-      const row = batchResults.find((item) => item.id === target.dataset.id);
-      if (!row) {
-        return;
-      }
-
-      const field = target.dataset.field;
-      if (field === "date") {
-        row.date = target.value;
-      } else if (field === "trips") {
-        row.trips = Math.max(0, Math.round(sanitizeNumber(target.value)));
-      } else {
-        row[field] = sanitizeNumber(target.value);
-      }
-
-      markBatchDuplicates();
-      renderBatchReviewTable();
+      elements.batchReviewTableBody.innerHTML = batchFiles.map((item) => {
+        const row = item.entry;
+        return `
+          <tr>
+            <td class="batch-file-cell">
+              <strong>${escapeHtml(item.fileName)}</strong>
+              <span>${row.screenshotSignature}</span>
+            </td>
+            <td>${row.date || "-"}</td>
+            <td>${row.income.toFixed(2)}</td>
+            <td>${row.tips.toFixed(2)}</td>
+            <td>${row.incentives.toFixed(2)}</td>
+            <td>${row.expenses.toFixed(2)}</td>
+            <td>${row.onlineHours.toFixed(1)}</td>
+            <td>${Math.round(row.trips)}</td>
+            <td class="batch-note ${row.isDuplicate ? "duplicate" : "ready"}">
+              <strong>${row.isDuplicate ? "Duplicate blocked" : buildBatchStatus(row)}</strong>
+              <span>${escapeHtml(row.duplicateReason || getBatchReviewMessage(row))}</span>
+            </td>
+          </tr>
+        `;
+      }).join("");
     }
 
     function saveAllBatchRecords() {
-      if (!batchResults.length) {
-        alert("Run OCR on at least one screenshot first.");
+      if (!batchFiles.length) {
+        alert("Load screenshots first.");
         return;
       }
 
+      syncCurrentBatchForm();
       markBatchDuplicates();
 
-      const rowsToSave = batchResults.filter((row) => !row.isDuplicate && row.date && row.onlineHours > 0);
+      const rowsToSave = batchFiles
+        .map((item) => item.entry)
+        .filter((row) => row.isCompleted && !row.isDuplicate && row.date && row.onlineHours > 0);
+
       if (!rowsToSave.length) {
-        alert("There are no valid non-duplicate rows to save.");
+        alert("There are no completed non-duplicate rows ready to save.");
         renderBatchReviewTable();
         return;
       }
@@ -1546,21 +1619,20 @@
       const seenSignatures = new Set();
       const seenDateIncome = new Set();
 
-      batchResults.forEach((row) => {
+      batchFiles.forEach((item) => {
+        const row = item.entry;
         row.isDuplicate = false;
         row.duplicateReason = "";
 
         const signatureKey = row.screenshotSignature ? `sig:${row.screenshotSignature}` : "";
         const dateIncomeKey = row.date ? `di:${row.date}|${row.income.toFixed(2)}` : "";
 
-        if (signatureKey && (seenSignatures.has(signatureKey) || records.some((item) => item.screenshotSignature && item.screenshotSignature === row.screenshotSignature))) {
+        if (signatureKey && (seenSignatures.has(signatureKey) || records.some((record) => record.screenshotSignature && record.screenshotSignature === row.screenshotSignature))) {
           row.isDuplicate = true;
           row.duplicateReason = "The same screenshot was already added.";
         } else if (dateIncomeKey && (seenDateIncome.has(dateIncomeKey) || findDuplicateRecord(row))) {
           row.isDuplicate = true;
           row.duplicateReason = "A record with the same date and income already exists.";
-        } else if (!row.date || row.onlineHours <= 0) {
-          row.duplicateReason = "Please review the date and online hours before saving.";
         }
 
         if (signatureKey) {
@@ -1570,6 +1642,150 @@
           seenDateIncome.add(dateIncomeKey);
         }
       });
+    }
+
+    function handleBatchPreviewClick(event) {
+      const card = event.target.closest("[data-batch-index]");
+      if (!card) {
+        return;
+      }
+
+      syncCurrentBatchForm();
+      currentBatchIndex = Number(card.dataset.batchIndex);
+      renderBatchPreviewList();
+      renderBatchEntryPanel();
+      renderBatchReviewTable();
+      setOcrStatus(`Viewing image ${currentBatchIndex + 1} of ${batchFiles.length}.`, "success");
+    }
+
+    function syncCurrentBatchForm() {
+      const currentItem = batchFiles[currentBatchIndex];
+      if (!currentItem) {
+        return;
+      }
+
+      currentItem.entry.date = elements.batchDate.value;
+      currentItem.entry.income = sanitizeNumber(elements.batchIncome.value);
+      currentItem.entry.tips = sanitizeNumber(elements.batchTips.value);
+      currentItem.entry.incentives = sanitizeNumber(elements.batchIncentives.value);
+      currentItem.entry.expenses = sanitizeNumber(elements.batchExpenses.value);
+      currentItem.entry.onlineHours = sanitizeNumber(elements.batchOnlineHours.value);
+      currentItem.entry.trips = Math.max(0, Math.round(sanitizeNumber(elements.batchTrips.value)));
+      markBatchDuplicates();
+      renderBatchPreviewList();
+      renderBatchReviewTable();
+    }
+
+    function applyBatchEntryToInputs(entry) {
+      elements.batchDate.value = entry.date || "";
+      elements.batchIncome.value = entry.income > 0 ? entry.income.toFixed(2) : "";
+      elements.batchTips.value = entry.tips > 0 ? entry.tips.toFixed(2) : "";
+      elements.batchIncentives.value = entry.incentives > 0 ? entry.incentives.toFixed(2) : "";
+      elements.batchExpenses.value = entry.expenses > 0 ? entry.expenses.toFixed(2) : "";
+      elements.batchOnlineHours.value = entry.onlineHours > 0 ? entry.onlineHours.toFixed(1) : "";
+      elements.batchTrips.value = entry.trips > 0 ? String(Math.round(entry.trips)) : "";
+    }
+
+    function copyPreviousBatchDate() {
+      if (currentBatchIndex <= 0) {
+        return;
+      }
+
+      const previousDate = batchFiles[currentBatchIndex - 1]?.entry.date || "";
+      if (!previousDate) {
+        return;
+      }
+
+      elements.batchDate.value = previousDate;
+      syncCurrentBatchForm();
+      setOcrStatus("Previous date copied into the current screenshot.", "success");
+    }
+
+    function goToNextBatchImage() {
+      syncCurrentBatchForm();
+      if (currentBatchIndex >= batchFiles.length - 1) {
+        setOcrStatus("You are already on the last image.", "success");
+        return;
+      }
+
+      currentBatchIndex += 1;
+      renderBatchPreviewList();
+      renderBatchEntryPanel();
+      renderBatchReviewTable();
+      setOcrStatus(`Moved to image ${currentBatchIndex + 1} of ${batchFiles.length}.`, "success");
+    }
+
+    function saveCurrentBatchRow() {
+      const currentItem = batchFiles[currentBatchIndex];
+      if (!currentItem) {
+        return;
+      }
+
+      syncCurrentBatchForm();
+
+      if (!currentItem.entry.date || currentItem.entry.onlineHours <= 0) {
+        currentItem.entry.isCompleted = false;
+        currentItem.entry.status = "Needs review";
+        renderBatchPreviewList();
+        renderBatchEntryPanel();
+        renderBatchReviewTable();
+        alert("Enter at least a valid date and online hours before saving the current screenshot.");
+        return;
+      }
+
+      if (currentItem.entry.isDuplicate) {
+        currentItem.entry.isCompleted = false;
+        currentItem.entry.status = "Duplicate blocked";
+        renderBatchPreviewList();
+        renderBatchEntryPanel();
+        renderBatchReviewTable();
+        alert("This screenshot matches an existing record or another batch entry. Review the date and income before saving.");
+        return;
+      }
+
+      currentItem.entry.isCompleted = true;
+      currentItem.entry.status = "Saved in batch";
+      markBatchDuplicates();
+      renderBatchPreviewList();
+      renderBatchEntryPanel();
+      renderBatchReviewTable();
+      setOcrStatus(`Saved current screenshot in batch. ${currentBatchIndex + 1} / ${batchFiles.length}.`, "success");
+    }
+
+    function buildBatchStatus(entry) {
+      if (entry.isDuplicate) {
+        return "Duplicate blocked";
+      }
+
+      if (entry.isCompleted) {
+        return "Completed";
+      }
+
+      if (entry.date || entry.income || entry.tips || entry.incentives || entry.expenses || entry.onlineHours || entry.trips) {
+        return "In progress";
+      }
+
+      return "Pending";
+    }
+
+    function getBatchReviewMessage(entry) {
+      if (entry.isCompleted && !entry.isDuplicate) {
+        return "Ready to save to Local Storage.";
+      }
+
+      if (!entry.date && entry.onlineHours <= 0) {
+        return "Enter the date and online hours to complete this screenshot.";
+      }
+
+      if (!entry.date) {
+        return "Date is still required.";
+      }
+
+      if (entry.onlineHours <= 0) {
+        return "Online hours must be greater than zero.";
+      }
+
+      return "Continue entering the remaining fields as needed.";
     }
 
     function findDuplicateRecord(record, ignoreId = "") {
@@ -1619,299 +1835,6 @@
         reader.readAsDataURL(file);
       });
     }
-
-    async function loadImageBitmap(dataUrl) {
-      return new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = reject;
-        image.src = dataUrl;
-      });
-    }
-
-    function renderImageRegion(image, crop = null) {
-      const canvas = document.createElement("canvas");
-      const context = canvas.getContext("2d", { willReadFrequently: true });
-      const source = crop || { x: 0, y: 0, width: image.width, height: image.height };
-
-      canvas.width = source.width;
-      canvas.height = source.height;
-      context.drawImage(
-        image,
-        source.x,
-        source.y,
-        source.width,
-        source.height,
-        0,
-        0,
-        source.width,
-        source.height
-      );
-
-      return canvas;
-    }
-
-    async function recognizeCanvasText(canvas, language) {
-      const result = await window.Tesseract.recognize(canvas, language, {
-        logger: ({ status, progress }) => {
-          if (status === "recognizing text") {
-            const percentage = Math.round(progress * 100);
-            setOcrStatus(`Running OCR... ${percentage}%`, "busy");
-          }
-        }
-      });
-
-      return result.data.text || "";
-    }
-
-    function extractSelectedDayBubble(image) {
-      const scanHeight = Math.floor(image.height * 0.28);
-      const scanCanvas = renderImageRegion(image, { x: 0, y: 0, width: image.width, height: scanHeight });
-      const context = scanCanvas.getContext("2d", { willReadFrequently: true });
-      const { data, width, height } = context.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
-
-      let minX = width;
-      let minY = height;
-      let maxX = 0;
-      let maxY = 0;
-      let hitCount = 0;
-
-      // The selected day chip in Grab is a saturated green circle. This isolates it for a more reliable digit OCR pass.
-      for (let y = 0; y < height; y += 1) {
-        for (let x = 0; x < width; x += 1) {
-          const index = (y * width + x) * 4;
-          const r = data[index];
-          const g = data[index + 1];
-          const b = data[index + 2];
-
-          if (g > 135 && r < 110 && b < 110 && g - r > 40 && g - b > 25) {
-            minX = Math.min(minX, x);
-            minY = Math.min(minY, y);
-            maxX = Math.max(maxX, x);
-            maxY = Math.max(maxY, y);
-            hitCount += 1;
-          }
-        }
-      }
-
-      if (hitCount < 80 || maxX <= minX || maxY <= minY) {
-        return null;
-      }
-
-      const padding = 14;
-      const crop = {
-        x: Math.max(0, minX - padding),
-        y: Math.max(0, minY - padding),
-        width: Math.min(width - Math.max(0, minX - padding), (maxX - minX) + padding * 2),
-        height: Math.min(height - Math.max(0, minY - padding), (maxY - minY) + padding * 2)
-      };
-
-      return renderImageRegion(scanCanvas, crop);
-    }
-
-    function parseGrabScreenshotText(fullText, dayText) {
-      const normalizedText = fullText
-        .replace(/[Ss]\$/g, "S$")
-        .replace(/[\uFF0C\u3001]/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-
-      const detailIncome = extractFirstAmount(normalizedText, /\u914d\u9001\u51c0\u6536\u5165.{0,16}?([0-9]+(?:\.[0-9]{2})?)/i);
-      const baseIncome = extractFirstAmount(normalizedText, /\u5916\u5356\u57fa\u672c\u6536\u5165.{0,16}?([0-9]+(?:\.[0-9]{2})?)/i);
-      const incomeAdjustment = extractFirstAmount(normalizedText, /\u6536\u5165\u5fae\u8c03.{0,16}?([0-9]+(?:\.[0-9]{2})?)/i);
-      const headlineNetIncome = extractFirstAmount(normalizedText, /\u60a8\u7684\u51c0\u6536\u5165.{0,24}?S?\$?\s*([0-9]+(?:\.[0-9]{2})?)/i);
-      const orderListIncome = extractLargestCurrencyAmount(normalizedText);
-      const income = detailIncome || headlineNetIncome || (baseIncome + incomeAdjustment) || orderListIncome;
-      const tips = extractTaggedAmount(normalizedText, ["\u5c0f\u8d39", "tips", "tip"]);
-      const incentives = extractTaggedAmount(normalizedText, ["\u5956\u52b1", "incentive", "bonus", "\u4f18\u60e0"]);
-      const expenses = extractTaggedAmount(normalizedText, ["\u8d39\u7528", "\u6cb9\u8d39", "expense", "expenses", "fuel", "parking"]);
-      const onlineHours = estimateHoursWorked(normalizedText);
-      const trips = extractTripCount(normalizedText);
-      const date = inferScreenshotDate(normalizedText, dayText);
-      const isTodayIncomeScreen = /\u4eca\u65e5\u6536\u5165|today income/i.test(normalizedText);
-
-      const notes = [];
-      if (!tips && /\u5c0f\u8d39|tip/i.test(normalizedText)) {
-        notes.push("Tip marker found but no tip amount was visible in the screenshot.");
-      }
-      if (!incentives && /\u5956\u52b1|bonus|incentive|\u4f18\u60e0/i.test(normalizedText)) {
-        notes.push("Incentive marker found without a readable amount.");
-      }
-      if (incomeAdjustment > 0) {
-        notes.push(`Income adjustment detected: ${currencyFormatter.format(incomeAdjustment)}.`);
-      }
-      if (!onlineHours) {
-        notes.push("Online hours were not clearly detected. Please edit if needed.");
-      }
-      if (!trips && /\u4efd\u5de5\u4f5c|\u4e2a\u8ba2\u5355|trip|job/i.test(normalizedText)) {
-        notes.push("Trip count marker was found but the number needs review.");
-      }
-      if (!expenses) {
-        notes.push("Expenses were not visible in the screenshot and defaulted to 0.00.");
-      }
-      if (!date && isTodayIncomeScreen) {
-        notes.push("Date was inferred from the Today Income screen.");
-      }
-
-      return {
-        date: date || (isTodayIncomeScreen ? getTodayIsoDate() : ""),
-        income,
-        tips,
-        incentives,
-        expenses,
-        onlineHours,
-        hoursWorked: onlineHours,
-        trips,
-        notes: notes.join(" ")
-      };
-    }
-
-    function extractFirstAmount(text, pattern) {
-      const match = text.match(pattern);
-      return match ? sanitizeNumber(match[1]) : 0;
-    }
-
-    function extractTaggedAmount(text, tags) {
-      for (const tag of tags) {
-        const escapedTag = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        const pattern = new RegExp(`${escapedTag}.{0,16}?([0-9]+(?:\\.[0-9]{2})?)`, "i");
-        const value = extractFirstAmount(text, pattern);
-        if (value > 0) {
-          return value;
-        }
-      }
-
-      return 0;
-    }
-
-    function extractLargestCurrencyAmount(text) {
-      const amounts = [...text.matchAll(/\b([0-9]+(?:\.[0-9]{2}))\b/g)]
-        .map((match) => sanitizeNumber(match[1]))
-        .filter((value) => value > 0);
-
-      return amounts.length ? Math.max(...amounts) : 0;
-    }
-
-    function estimateHoursWorked(text) {
-      const times = [...text.matchAll(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g)]
-        .map((match) => Number(match[1]) * 60 + Number(match[2]))
-        .filter((minutes) => minutes >= 0);
-
-      if (times.length < 2) {
-        return 0;
-      }
-
-      const earliest = Math.min(...times);
-      const latest = Math.max(...times);
-      const spanHours = (latest - earliest) / 60;
-
-      if (spanHours <= 0) {
-        return 0;
-      }
-
-      // Add a small buffer because screenshots show order timestamps, not exact sign-on/off times.
-      return Math.max(0.5, Math.round((spanHours + 0.5) * 10) / 10);
-    }
-
-    function extractTripCount(text) {
-      const directMatch = text.match(/\u5b8c\u6210\s*([0-9]{1,3})\s*\u4efd\u5de5\u4f5c/i)
-        || text.match(/([0-9]{1,3})\s*\u4e2a\u8ba2\u5355/i)
-        || text.match(/([0-9]{1,3})\s*(?:trips?|jobs?)/i);
-
-      return directMatch ? sanitizeNumber(directMatch[1]) : 0;
-    }
-
-    function inferScreenshotDate(text, dayText) {
-      const year = new Date().getFullYear();
-      const day = inferDayNumber(dayText, text);
-      const month = inferMonthNumber(text, day);
-      const isTodayIncomeScreen = /\u4eca\u65e5\u6536\u5165|today income/i.test(text);
-
-      if ((!month || !day) && isTodayIncomeScreen) {
-        return getTodayIsoDate();
-      }
-
-      if (!month || !day) {
-        return "";
-      }
-
-      const date = new Date(year, month - 1, day);
-      if (Number.isNaN(date.getTime())) {
-        return "";
-      }
-
-      return date.toISOString().split("T")[0];
-    }
-
-    function inferMonthNumber(text, day = 0) {
-      const chineseMonthMatches = [...text.matchAll(/([\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341]{1,3})\u6708/g)]
-        .map((match) => chineseMonthToNumber(match[1]))
-        .filter(Boolean);
-
-      if (chineseMonthMatches.length >= 2) {
-        // In crossover headers like "五月/六月", low selected day numbers usually belong to the later month.
-        if (day > 0) {
-          return day <= 15 ? chineseMonthMatches[chineseMonthMatches.length - 1] : chineseMonthMatches[0];
-        }
-
-        return chineseMonthMatches[chineseMonthMatches.length - 1];
-      }
-
-      if (chineseMonthMatches.length === 1) {
-        return chineseMonthMatches[0];
-      }
-
-      const digitMonthMatches = [...text.matchAll(/\b(1[0-2]|[1-9])\s*\u6708/g)]
-        .map((match) => Number(match[1]))
-        .filter(Boolean);
-
-      if (digitMonthMatches.length >= 2) {
-        if (day > 0) {
-          return day <= 15 ? digitMonthMatches[digitMonthMatches.length - 1] : digitMonthMatches[0];
-        }
-
-        return digitMonthMatches[digitMonthMatches.length - 1];
-      }
-
-      if (digitMonthMatches.length === 1) {
-        return digitMonthMatches[0];
-      }
-
-      return 0;
-    }
-
-    function inferDayNumber(dayText, fullText) {
-      const bubbleDigits = (dayText.match(/\d{1,2}/) || [])[0];
-      if (bubbleDigits) {
-        return Number(bubbleDigits);
-      }
-
-      const fallbackCandidates = [...fullText.matchAll(/\b([1-9]|[12]\d|3[01])\b/g)]
-        .map((match) => Number(match[1]))
-        .filter((value) => value >= 1 && value <= 31);
-
-      return fallbackCandidates.length ? fallbackCandidates[fallbackCandidates.length - 1] : 0;
-    }
-
-    function chineseMonthToNumber(value) {
-      const monthMap = {
-        "\u4e00": 1,
-        "\u4e8c": 2,
-        "\u4e09": 3,
-        "\u56db": 4,
-        "\u4e94": 5,
-        "\u516d": 6,
-        "\u4e03": 7,
-        "\u516b": 8,
-        "\u4e5d": 9,
-        "\u5341": 10,
-        "\u5341\u4e00": 11,
-        "\u5341\u4e8c": 12
-      };
-
-      return monthMap[value] || 0;
-    }
-
     function getTodayIsoDate() {
       const today = new Date();
       const offsetDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000);
