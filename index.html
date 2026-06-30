@@ -524,6 +524,144 @@
       line-height: 1.5;
     }
 
+    .batch-preview-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .batch-preview-card {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      gap: 12px;
+      align-items: center;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+    }
+
+    .batch-preview-card img {
+      width: 72px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .batch-preview-meta strong,
+    .batch-status strong {
+      display: block;
+      font-size: 0.92rem;
+      word-break: break-word;
+    }
+
+    .batch-preview-meta span,
+    .batch-status span {
+      display: block;
+      color: var(--text-soft);
+      font-size: 0.8rem;
+      margin-top: 4px;
+    }
+
+    .batch-review {
+      display: grid;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .batch-review-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .batch-review-header h4 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .batch-review-header p {
+      margin: 4px 0 0;
+      color: var(--text-soft);
+      font-size: 0.88rem;
+    }
+
+    .batch-table-scroll {
+      overflow-x: auto;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--surface-strong);
+    }
+
+    .batch-review-table {
+      width: 100%;
+      min-width: 1100px;
+      border-collapse: collapse;
+    }
+
+    .batch-review-table th,
+    .batch-review-table td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      text-align: left;
+    }
+
+    .batch-review-table th {
+      background: var(--surface-muted);
+      color: var(--text-soft);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .batch-review-table td input {
+      min-width: 100px;
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+
+    .batch-file-cell {
+      min-width: 180px;
+    }
+
+    .batch-file-cell strong {
+      display: block;
+      font-size: 0.9rem;
+      word-break: break-word;
+    }
+
+    .batch-file-cell span {
+      display: block;
+      margin-top: 4px;
+      color: var(--text-soft);
+      font-size: 0.8rem;
+    }
+
+    .batch-note {
+      min-width: 200px;
+      font-size: 0.84rem;
+      color: var(--text-soft);
+      line-height: 1.5;
+    }
+
+    .batch-note strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 4px;
+      font-size: 0.86rem;
+    }
+
+    .batch-note.duplicate strong {
+      color: var(--danger);
+    }
+
+    .batch-note.ready strong {
+      color: var(--accent-dark);
+    }
+
     @media (max-width: 980px) {
       .hero,
       .content-grid {
@@ -632,25 +770,54 @@
         <section class="ocr-panel" aria-labelledby="ocrTitle">
           <div>
             <h3 id="ocrTitle">Import Grab Screenshot</h3>
-            <p>Upload a Grab earnings screenshot and extract date, income, tips, incentives, and estimated working hours into the form.</p>
+            <p>Upload one or more Grab earnings screenshots and extract date, income, tips, incentives, expenses, online hours, and trips for review before saving.</p>
           </div>
 
           <div class="upload-box">
-            <input id="ocrImageInput" type="file" accept="image/*">
+            <input id="ocrImageInput" type="file" accept="image/*" multiple>
             <div class="actions">
-              <button class="btn btn-secondary" type="button" id="analyzeImageBtn">Run OCR</button>
-              <button class="btn btn-secondary" type="button" id="clearImageBtn">Clear Image</button>
+              <button class="btn btn-secondary" type="button" id="analyzeImageBtn">Run Batch OCR</button>
+              <button class="btn btn-secondary" type="button" id="clearImageBtn">Clear Batch</button>
             </div>
             <div id="ocrStatus" class="status-chip">No image selected</div>
           </div>
 
-          <div id="ocrPreview" class="ocr-preview" hidden>
-            <img id="ocrPreviewImage" alt="Uploaded screenshot preview">
-            <div class="ocr-results" id="ocrResults"></div>
+          <div id="batchPreviewList" class="batch-preview-list" hidden></div>
+
+          <div id="batchReviewSection" class="batch-review" hidden>
+            <div class="batch-review-header">
+              <div>
+                <h4>Review Extracted Results</h4>
+                <p>Edit any row before saving. Duplicate rows are blocked automatically.</p>
+              </div>
+              <div class="actions">
+                <button class="btn btn-primary" type="button" id="saveAllBtn">Save All</button>
+                <button class="btn btn-secondary" type="button" id="clearBatchBtn">Clear Batch</button>
+              </div>
+            </div>
+
+            <div class="batch-table-scroll">
+              <table class="batch-review-table">
+                <thead>
+                  <tr>
+                    <th>Screenshot</th>
+                    <th>Date</th>
+                    <th>Income</th>
+                    <th>Tips</th>
+                    <th>Incentives</th>
+                    <th>Expenses</th>
+                    <th>Online Hours</th>
+                    <th>Trips</th>
+                    <th>Review</th>
+                  </tr>
+                </thead>
+                <tbody id="batchReviewTableBody"></tbody>
+              </table>
+            </div>
           </div>
 
           <p class="mini-note">
-            OCR uses on-device processing in the browser. Review the extracted values before saving, especially hours, tips, and incentives.
+            OCR uses on-device processing in the browser. Batch processing runs one image at a time and works in desktop browsers plus iPhone/iPad Safari.
           </p>
         </section>
 
@@ -773,13 +940,15 @@
       ocrImageInput: document.getElementById("ocrImageInput"),
       analyzeImageBtn: document.getElementById("analyzeImageBtn"),
       clearImageBtn: document.getElementById("clearImageBtn"),
+      batchPreviewList: document.getElementById("batchPreviewList"),
+      batchReviewSection: document.getElementById("batchReviewSection"),
+      batchReviewTableBody: document.getElementById("batchReviewTableBody"),
+      saveAllBtn: document.getElementById("saveAllBtn"),
+      clearBatchBtn: document.getElementById("clearBatchBtn"),
       installBanner: document.getElementById("installBanner"),
       installBannerText: document.getElementById("installBannerText"),
       dismissInstallBannerBtn: document.getElementById("dismissInstallBannerBtn"),
       ocrStatus: document.getElementById("ocrStatus"),
-      ocrPreview: document.getElementById("ocrPreview"),
-      ocrPreviewImage: document.getElementById("ocrPreviewImage"),
-      ocrResults: document.getElementById("ocrResults"),
       totalIncome: document.getElementById("totalIncome"),
       totalExpenses: document.getElementById("totalExpenses"),
       netIncome: document.getElementById("netIncome"),
@@ -791,8 +960,8 @@
     };
 
     let records = loadRecords().map(normalizeRecord);
-    let ocrImageDataUrl = "";
-    let ocrImageBitmap = null;
+    let batchFiles = [];
+    let batchResults = [];
     let deferredInstallPrompt = null;
     initialize();
 
@@ -816,6 +985,9 @@
       elements.ocrImageInput.addEventListener("change", handleImageSelection);
       elements.analyzeImageBtn.addEventListener("click", runOcrImport);
       elements.clearImageBtn.addEventListener("click", clearSelectedImage);
+      elements.saveAllBtn.addEventListener("click", saveAllBatchRecords);
+      elements.clearBatchBtn.addEventListener("click", clearSelectedImage);
+      elements.batchReviewTableBody.addEventListener("change", handleBatchReviewInput);
       elements.dismissInstallBannerBtn.addEventListener("click", dismissInstallBanner);
     }
 
@@ -872,11 +1044,14 @@
       return {
         id: record.id || crypto.randomUUID(),
         date: record.date || "",
-        hoursWorked: sanitizeNumber(record.hoursWorked),
+        hoursWorked: sanitizeNumber(record.hoursWorked || record.onlineHours),
+        onlineHours: sanitizeNumber(record.onlineHours || record.hoursWorked),
         income: sanitizeNumber(record.income),
         tips: sanitizeNumber(record.tips),
         incentives: sanitizeNumber(record.incentives),
-        expenses: sanitizeNumber(record.expenses)
+        expenses: sanitizeNumber(record.expenses),
+        trips: sanitizeNumber(record.trips),
+        screenshotSignature: record.screenshotSignature || ""
       };
     }
 
@@ -902,18 +1077,28 @@
     function handleFormSubmit(event) {
       event.preventDefault();
 
+      const existingRecord = records.find((item) => item.id === elements.recordId.value);
       const record = {
         id: elements.recordId.value || crypto.randomUUID(),
         date: elements.date.value,
         hoursWorked: sanitizeNumber(elements.hoursWorked.value),
+        onlineHours: sanitizeNumber(elements.hoursWorked.value),
         income: sanitizeNumber(elements.income.value),
         tips: sanitizeNumber(elements.tips.value),
         incentives: sanitizeNumber(elements.incentives.value),
-        expenses: sanitizeNumber(elements.expenses.value)
+        expenses: sanitizeNumber(elements.expenses.value),
+        trips: existingRecord ? sanitizeNumber(existingRecord.trips) : 0,
+        screenshotSignature: existingRecord ? existingRecord.screenshotSignature : ""
       };
 
       if (!record.date || record.hoursWorked <= 0) {
         alert("Please enter a valid date and hours worked greater than zero.");
+        return;
+      }
+
+      const duplicate = findDuplicateRecord(record, record.id);
+      if (duplicate) {
+        alert(`Duplicate record detected for ${record.date} and income ${currencyFormatter.format(record.income)}.`);
         return;
       }
 
@@ -964,7 +1149,7 @@
 
       elements.recordId.value = record.id;
       elements.date.value = record.date;
-      elements.hoursWorked.value = record.hoursWorked;
+      elements.hoursWorked.value = record.onlineHours || record.hoursWorked;
       elements.income.value = record.income;
       elements.tips.value = record.tips;
       elements.incentives.value = record.incentives;
@@ -1033,12 +1218,13 @@
       elements.recordsTableBody.innerHTML = records.map((record) => {
         const gross = record.income + record.tips + record.incentives;
         const net = gross - record.expenses;
-        const hourly = record.hoursWorked > 0 ? net / record.hoursWorked : 0;
+        const hoursWorked = record.onlineHours || record.hoursWorked;
+        const hourly = hoursWorked > 0 ? net / hoursWorked : 0;
 
         return `
           <tr>
             <td>${formatDate(record.date)}</td>
-            <td>${record.hoursWorked.toFixed(1)}</td>
+            <td>${hoursWorked.toFixed(1)}</td>
             <td>${currencyFormatter.format(record.income)}</td>
             <td>${currencyFormatter.format(record.tips)}</td>
             <td>${currencyFormatter.format(record.incentives)}</td>
@@ -1060,11 +1246,12 @@
       const aggregate = list.reduce((totals, record) => {
         const gross = record.income + record.tips + record.incentives;
         const net = gross - record.expenses;
+        const hoursWorked = record.onlineHours || record.hoursWorked;
 
         totals.totalIncome += gross;
         totals.totalExpenses += record.expenses;
         totals.netIncome += net;
-        totals.totalHours += record.hoursWorked;
+        totals.totalHours += hoursWorked;
 
         return totals;
       }, {
@@ -1087,34 +1274,40 @@
     }
 
     async function handleImageSelection(event) {
-      const [file] = event.target.files || [];
-
-      if (!file) {
+      const files = Array.from(event.target.files || []);
+      if (!files.length) {
         clearSelectedImage();
         return;
       }
 
-      ocrImageDataUrl = await readFileAsDataUrl(file);
-      ocrImageBitmap = await loadImageBitmap(ocrImageDataUrl);
-      elements.ocrPreview.hidden = false;
-      elements.ocrPreviewImage.src = ocrImageDataUrl;
-      elements.ocrResults.innerHTML = "";
-      setOcrStatus("Image ready for OCR", "success");
+      batchFiles = await Promise.all(files.map(async (file, index) => ({
+        id: `${Date.now()}-${index}-${file.name}`,
+        file,
+        fileName: file.name,
+        imageDataUrl: await readFileAsDataUrl(file),
+        screenshotSignature: buildScreenshotSignature(file),
+        status: "Ready",
+        tone: "success"
+      })));
+
+      batchResults = [];
+      renderBatchPreviewList();
+      renderBatchReviewTable();
+      setOcrStatus(`${batchFiles.length} image${batchFiles.length === 1 ? "" : "s"} ready for OCR`, "success");
     }
 
     function clearSelectedImage() {
       elements.ocrImageInput.value = "";
-      ocrImageDataUrl = "";
-      ocrImageBitmap = null;
-      elements.ocrPreview.hidden = true;
-      elements.ocrPreviewImage.removeAttribute("src");
-      elements.ocrResults.innerHTML = "";
+      batchFiles = [];
+      batchResults = [];
+      renderBatchPreviewList();
+      renderBatchReviewTable();
       setOcrStatus("No image selected");
     }
 
     async function runOcrImport() {
-      if (!ocrImageBitmap) {
-        alert("Please choose a Grab screenshot first.");
+      if (!batchFiles.length) {
+        alert("Please choose one or more Grab screenshots first.");
         return;
       }
 
@@ -1124,22 +1317,79 @@
         return;
       }
 
-      try {
-        setOcrStatus("Running OCR on screenshot...", "busy");
+      batchResults = [];
+      let failedCount = 0;
 
-        // OCR runs over the main screenshot, then a focused crop helps read the selected date bubble.
-        const fullText = await recognizeCanvasText(renderImageRegion(ocrImageBitmap), "eng+chi_sim");
-        const dayBubbleCanvas = extractSelectedDayBubble(ocrImageBitmap);
-        const dayText = dayBubbleCanvas ? await recognizeCanvasText(dayBubbleCanvas, "eng") : "";
+      for (let index = 0; index < batchFiles.length; index += 1) {
+        const fileEntry = batchFiles[index];
+        fileEntry.status = `Processing ${index + 1} of ${batchFiles.length}`;
+        fileEntry.tone = "busy";
+        renderBatchPreviewList();
+        setOcrStatus(`Running OCR on image ${index + 1} of ${batchFiles.length}...`, "busy");
 
-        const parsed = parseGrabScreenshotText(fullText, dayText);
-        applyOcrResultToForm(parsed);
-        renderOcrResults(parsed);
-        setOcrStatus("OCR complete. Review the form before saving.", "success");
-      } catch (error) {
-        console.error("OCR import failed.", error);
-        setOcrStatus("OCR failed on this image", "error");
-        alert("OCR could not extract the screenshot data. You can try another image or enter the values manually.");
+        try {
+          const imageBitmap = await loadImageBitmap(fileEntry.imageDataUrl);
+          const fullText = await recognizeCanvasText(renderImageRegion(imageBitmap), "eng+chi_sim");
+          const dayBubbleCanvas = extractSelectedDayBubble(imageBitmap);
+          const dayText = dayBubbleCanvas ? await recognizeCanvasText(dayBubbleCanvas, "eng") : "";
+          const parsed = parseGrabScreenshotText(fullText, dayText);
+
+          batchResults.push({
+            id: fileEntry.id,
+            fileName: fileEntry.fileName,
+            screenshotSignature: fileEntry.screenshotSignature,
+            date: parsed.date,
+            income: parsed.income,
+            tips: parsed.tips,
+            incentives: parsed.incentives,
+            expenses: parsed.expenses,
+            onlineHours: parsed.onlineHours,
+            trips: parsed.trips,
+            notes: parsed.notes,
+            status: "Ready",
+            duplicateReason: "",
+            isDuplicate: false
+          });
+
+          fileEntry.status = "OCR complete";
+          fileEntry.tone = "success";
+        } catch (error) {
+          failedCount += 1;
+          console.error(`OCR import failed for ${fileEntry.fileName}.`, error);
+          fileEntry.status = "OCR failed";
+          fileEntry.tone = "error";
+
+          batchResults.push({
+            id: fileEntry.id,
+            fileName: fileEntry.fileName,
+            screenshotSignature: fileEntry.screenshotSignature,
+            date: "",
+            income: 0,
+            tips: 0,
+            incentives: 0,
+            expenses: 0,
+            onlineHours: 0,
+            trips: 0,
+            notes: "OCR could not read this screenshot. You can edit the row manually before saving.",
+            status: "Needs review",
+            duplicateReason: "",
+            isDuplicate: false
+          });
+        }
+
+        markBatchDuplicates();
+        renderBatchPreviewList();
+        renderBatchReviewTable();
+      }
+
+      if (batchResults.length === 1 && !batchResults[0].isDuplicate) {
+        applyOcrResultToForm(batchResults[0]);
+      }
+
+      if (failedCount > 0) {
+        setOcrStatus(`Batch OCR finished with ${failedCount} image${failedCount === 1 ? "" : "s"} needing review.`, "error");
+      } else {
+        setOcrStatus("Batch OCR complete. Review the table before saving.", "success");
       }
     }
 
@@ -1156,17 +1406,14 @@
         elements.date.value = parsed.date;
       }
 
-      if (parsed.hoursWorked > 0) {
-        elements.hoursWorked.value = parsed.hoursWorked.toFixed(1);
+      if (parsed.onlineHours > 0) {
+        elements.hoursWorked.value = parsed.onlineHours.toFixed(1);
       }
 
       elements.income.value = parsed.income.toFixed(2);
       elements.tips.value = parsed.tips.toFixed(2);
       elements.incentives.value = parsed.incentives.toFixed(2);
-
-      if (!elements.expenses.value) {
-        elements.expenses.value = "0.00";
-      }
+      elements.expenses.value = parsed.expenses.toFixed(2);
     }
 
     function renderOcrResults(parsed) {
@@ -1175,16 +1422,193 @@
         ["Income", currencyFormatter.format(parsed.income)],
         ["Tips", currencyFormatter.format(parsed.tips)],
         ["Incentives", currencyFormatter.format(parsed.incentives)],
-        ["Hours", parsed.hoursWorked > 0 ? `${parsed.hoursWorked.toFixed(1)} hrs` : "Not found"],
+        ["Expenses", currencyFormatter.format(parsed.expenses)],
+        ["Online Hours", parsed.onlineHours > 0 ? `${parsed.onlineHours.toFixed(1)} hrs` : "Not found"],
+        ["Trips", parsed.trips > 0 ? `${parsed.trips}` : "Not found"],
         ["Notes", parsed.notes || "No extra notes"]
       ];
 
-      elements.ocrResults.innerHTML = resultItems.map(([label, value]) => `
-        <div class="ocr-result-card">
-          <span>${label}</span>
-          <strong>${value}</strong>
-        </div>
+      return resultItems;
+    }
+
+    function renderBatchPreviewList() {
+      if (!batchFiles.length) {
+        elements.batchPreviewList.hidden = true;
+        elements.batchPreviewList.innerHTML = "";
+        return;
+      }
+
+      elements.batchPreviewList.hidden = false;
+      elements.batchPreviewList.innerHTML = batchFiles.map((item) => `
+        <article class="batch-preview-card">
+          <img src="${item.imageDataUrl}" alt="${escapeHtml(item.fileName)} preview">
+          <div class="batch-preview-meta">
+            <strong>${escapeHtml(item.fileName)}</strong>
+            <span>${formatFileSize(item.file.size || 0)}</span>
+            <div class="status-chip ${item.tone || ""}" style="margin-top:8px;">${escapeHtml(item.status)}</div>
+          </div>
+        </article>
       `).join("");
+    }
+
+    function renderBatchReviewTable() {
+      if (!batchResults.length) {
+        elements.batchReviewSection.hidden = true;
+        elements.batchReviewTableBody.innerHTML = "";
+        return;
+      }
+
+      elements.batchReviewSection.hidden = false;
+      elements.batchReviewTableBody.innerHTML = batchResults.map((row) => `
+        <tr>
+          <td class="batch-file-cell">
+            <strong>${escapeHtml(row.fileName)}</strong>
+            <span>${row.screenshotSignature}</span>
+          </td>
+          <td><input type="date" value="${row.date || ""}" data-id="${row.id}" data-field="date"></td>
+          <td><input type="number" min="0" step="0.01" value="${row.income.toFixed(2)}" data-id="${row.id}" data-field="income"></td>
+          <td><input type="number" min="0" step="0.01" value="${row.tips.toFixed(2)}" data-id="${row.id}" data-field="tips"></td>
+          <td><input type="number" min="0" step="0.01" value="${row.incentives.toFixed(2)}" data-id="${row.id}" data-field="incentives"></td>
+          <td><input type="number" min="0" step="0.01" value="${row.expenses.toFixed(2)}" data-id="${row.id}" data-field="expenses"></td>
+          <td><input type="number" min="0" step="0.1" value="${row.onlineHours.toFixed(1)}" data-id="${row.id}" data-field="onlineHours"></td>
+          <td><input type="number" min="0" step="1" value="${row.trips}" data-id="${row.id}" data-field="trips"></td>
+          <td class="batch-note ${row.isDuplicate ? "duplicate" : "ready"}">
+            <strong>${row.isDuplicate ? "Duplicate blocked" : row.status}</strong>
+            <span>${escapeHtml(row.duplicateReason || row.notes || "Ready to save")}</span>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function handleBatchReviewInput(event) {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement)) {
+        return;
+      }
+
+      const row = batchResults.find((item) => item.id === target.dataset.id);
+      if (!row) {
+        return;
+      }
+
+      const field = target.dataset.field;
+      if (field === "date") {
+        row.date = target.value;
+      } else if (field === "trips") {
+        row.trips = Math.max(0, Math.round(sanitizeNumber(target.value)));
+      } else {
+        row[field] = sanitizeNumber(target.value);
+      }
+
+      markBatchDuplicates();
+      renderBatchReviewTable();
+    }
+
+    function saveAllBatchRecords() {
+      if (!batchResults.length) {
+        alert("Run OCR on at least one screenshot first.");
+        return;
+      }
+
+      markBatchDuplicates();
+
+      const rowsToSave = batchResults.filter((row) => !row.isDuplicate && row.date && row.onlineHours > 0);
+      if (!rowsToSave.length) {
+        alert("There are no valid non-duplicate rows to save.");
+        renderBatchReviewTable();
+        return;
+      }
+
+      rowsToSave.forEach((row) => {
+        records.push(normalizeRecord({
+          id: crypto.randomUUID(),
+          date: row.date,
+          hoursWorked: row.onlineHours,
+          onlineHours: row.onlineHours,
+          income: row.income,
+          tips: row.tips,
+          incentives: row.incentives,
+          expenses: row.expenses,
+          trips: row.trips,
+          screenshotSignature: row.screenshotSignature
+        }));
+      });
+
+      records.sort((a, b) => new Date(b.date) - new Date(a.date));
+      saveRecords();
+      render();
+      const savedCount = rowsToSave.length;
+      clearSelectedImage();
+      alert(`${savedCount} record${savedCount === 1 ? "" : "s"} saved successfully.`);
+    }
+
+    function markBatchDuplicates() {
+      const seenSignatures = new Set();
+      const seenDateIncome = new Set();
+
+      batchResults.forEach((row) => {
+        row.isDuplicate = false;
+        row.duplicateReason = "";
+
+        const signatureKey = row.screenshotSignature ? `sig:${row.screenshotSignature}` : "";
+        const dateIncomeKey = row.date ? `di:${row.date}|${row.income.toFixed(2)}` : "";
+
+        if (signatureKey && (seenSignatures.has(signatureKey) || records.some((item) => item.screenshotSignature && item.screenshotSignature === row.screenshotSignature))) {
+          row.isDuplicate = true;
+          row.duplicateReason = "The same screenshot was already added.";
+        } else if (dateIncomeKey && (seenDateIncome.has(dateIncomeKey) || findDuplicateRecord(row))) {
+          row.isDuplicate = true;
+          row.duplicateReason = "A record with the same date and income already exists.";
+        } else if (!row.date || row.onlineHours <= 0) {
+          row.duplicateReason = "Please review the date and online hours before saving.";
+        }
+
+        if (signatureKey) {
+          seenSignatures.add(signatureKey);
+        }
+        if (dateIncomeKey) {
+          seenDateIncome.add(dateIncomeKey);
+        }
+      });
+    }
+
+    function findDuplicateRecord(record, ignoreId = "") {
+      return records.find((item) => {
+        if (ignoreId && item.id === ignoreId) {
+          return false;
+        }
+
+        if (record.screenshotSignature && item.screenshotSignature && item.screenshotSignature === record.screenshotSignature) {
+          return true;
+        }
+
+        return item.date === record.date && item.income.toFixed(2) === sanitizeNumber(record.income).toFixed(2);
+      });
+    }
+
+    function buildScreenshotSignature(file) {
+      return `${file.name}-${file.size}-${file.lastModified}`;
+    }
+
+    function formatFileSize(bytes) {
+      if (!bytes) {
+        return "0 KB";
+      }
+
+      if (bytes < 1024 * 1024) {
+        return `${Math.round(bytes / 102.4) / 10} KB`;
+      }
+
+      return `${Math.round((bytes / (1024 * 1024)) * 10) / 10} MB`;
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     async function readFileAsDataUrl(file) {
@@ -1300,7 +1724,9 @@
       const income = detailIncome || headlineNetIncome || (baseIncome + incomeAdjustment) || orderListIncome;
       const tips = extractTaggedAmount(normalizedText, ["\u5c0f\u8d39", "tips", "tip"]);
       const incentives = extractTaggedAmount(normalizedText, ["\u5956\u52b1", "incentive", "bonus", "\u4f18\u60e0"]);
-      const hoursWorked = estimateHoursWorked(normalizedText);
+      const expenses = extractTaggedAmount(normalizedText, ["\u8d39\u7528", "\u6cb9\u8d39", "expense", "expenses", "fuel", "parking"]);
+      const onlineHours = estimateHoursWorked(normalizedText);
+      const trips = extractTripCount(normalizedText);
       const date = inferScreenshotDate(normalizedText, dayText);
       const isTodayIncomeScreen = /\u4eca\u65e5\u6536\u5165|today income/i.test(normalizedText);
 
@@ -1314,8 +1740,14 @@
       if (incomeAdjustment > 0) {
         notes.push(`Income adjustment detected: ${currencyFormatter.format(incomeAdjustment)}.`);
       }
-      if (!hoursWorked) {
-        notes.push("Working hours were not clearly detected. Please edit if needed.");
+      if (!onlineHours) {
+        notes.push("Online hours were not clearly detected. Please edit if needed.");
+      }
+      if (!trips && /\u4efd\u5de5\u4f5c|\u4e2a\u8ba2\u5355|trip|job/i.test(normalizedText)) {
+        notes.push("Trip count marker was found but the number needs review.");
+      }
+      if (!expenses) {
+        notes.push("Expenses were not visible in the screenshot and defaulted to 0.00.");
       }
       if (!date && isTodayIncomeScreen) {
         notes.push("Date was inferred from the Today Income screen.");
@@ -1326,7 +1758,10 @@
         income,
         tips,
         incentives,
-        hoursWorked,
+        expenses,
+        onlineHours,
+        hoursWorked: onlineHours,
+        trips,
         notes: notes.join(" ")
       };
     }
@@ -1376,6 +1811,14 @@
 
       // Add a small buffer because screenshots show order timestamps, not exact sign-on/off times.
       return Math.max(0.5, Math.round((spanHours + 0.5) * 10) / 10);
+    }
+
+    function extractTripCount(text) {
+      const directMatch = text.match(/\u5b8c\u6210\s*([0-9]{1,3})\s*\u4efd\u5de5\u4f5c/i)
+        || text.match(/([0-9]{1,3})\s*\u4e2a\u8ba2\u5355/i)
+        || text.match(/([0-9]{1,3})\s*(?:trips?|jobs?)/i);
+
+      return directMatch ? sanitizeNumber(directMatch[1]) : 0;
     }
 
     function inferScreenshotDate(text, dayText) {
@@ -1491,13 +1934,16 @@
       }
 
       const rows = [
-        ["Date", "Hours Worked", "Income", "Tips", "Incentives", "Expenses", "Net Income", "Hourly Earnings"],
+        ["Date", "Hours Worked", "Online Hours", "Trips", "Income", "Tips", "Incentives", "Expenses", "Net Income", "Hourly Earnings"],
         ...records.map((record) => {
+          const hoursWorked = record.onlineHours || record.hoursWorked;
           const net = (record.income + record.tips + record.incentives) - record.expenses;
-          const hourly = record.hoursWorked > 0 ? net / record.hoursWorked : 0;
+          const hourly = hoursWorked > 0 ? net / hoursWorked : 0;
           return [
             record.date,
-            record.hoursWorked.toFixed(1),
+            hoursWorked.toFixed(1),
+            hoursWorked.toFixed(1),
+            sanitizeNumber(record.trips).toFixed(0),
             record.income.toFixed(2),
             record.tips.toFixed(2),
             record.incentives.toFixed(2),
@@ -1543,10 +1989,11 @@
       ];
 
       records.forEach((record, index) => {
+        const hoursWorked = record.onlineHours || record.hoursWorked;
         const net = (record.income + record.tips + record.incentives) - record.expenses;
-        const hourly = record.hoursWorked > 0 ? net / record.hoursWorked : 0;
+        const hourly = hoursWorked > 0 ? net / hoursWorked : 0;
         lines.push(
-          `${index + 1}. ${record.date} | Hours ${record.hoursWorked.toFixed(1)} | Income ${record.income.toFixed(2)} | Tips ${record.tips.toFixed(2)} | Incentives ${record.incentives.toFixed(2)} | Expenses ${record.expenses.toFixed(2)} | Net ${net.toFixed(2)} | Hourly ${hourly.toFixed(2)}`
+          `${index + 1}. ${record.date} | Hours ${hoursWorked.toFixed(1)} | Trips ${sanitizeNumber(record.trips).toFixed(0)} | Income ${record.income.toFixed(2)} | Tips ${record.tips.toFixed(2)} | Incentives ${record.incentives.toFixed(2)} | Expenses ${record.expenses.toFixed(2)} | Net ${net.toFixed(2)} | Hourly ${hourly.toFixed(2)}`
         );
       });
 
