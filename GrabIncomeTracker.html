@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Grab Income Tracker</title>
+  <meta name="theme-color" content="#00b14f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Grab Income">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <style>
     :root {
       color-scheme: light;
@@ -54,6 +63,11 @@
       background: var(--bg-accent);
       color: var(--text);
       transition: background 0.25s ease, color 0.25s ease;
+      padding:
+        env(safe-area-inset-top, 0px)
+        env(safe-area-inset-right, 0px)
+        env(safe-area-inset-bottom, 0px)
+        env(safe-area-inset-left, 0px);
     }
 
     button,
@@ -378,6 +392,29 @@
       margin-top: 12px;
     }
 
+    .install-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 18px;
+      border-radius: 18px;
+      border: 1px solid rgba(0, 177, 79, 0.14);
+      background: linear-gradient(135deg, rgba(0, 177, 79, 0.1), rgba(0, 177, 79, 0.04));
+      box-shadow: var(--shadow);
+    }
+
+    .install-banner p {
+      margin: 0;
+      color: var(--text-soft);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .install-banner strong {
+      color: var(--text);
+    }
+
     .ocr-panel {
       margin-bottom: 18px;
       padding: 18px;
@@ -522,7 +559,8 @@
 
       .actions,
       .export-actions,
-      .toolbar {
+      .toolbar,
+      .install-banner {
         flex-direction: column;
       }
 
@@ -573,6 +611,13 @@
         <span>Hourly Earnings</span>
         <strong id="hourlyEarnings">SGD 0.00</strong>
       </article>
+    </section>
+
+    <section id="installBanner" class="install-banner" hidden>
+      <p id="installBannerText">
+        <strong>Add to Home Screen:</strong> In Safari, tap Share, then choose <strong>Add to Home Screen</strong> for a full-screen app experience.
+      </p>
+      <button id="dismissInstallBannerBtn" class="btn btn-secondary" type="button">Hide</button>
     </section>
 
     <section class="content-grid">
@@ -695,14 +740,7 @@
     </section>
   </main>
 
-  <script>
-    // Electron provides a local OCR dependency; the CDN remains a fallback when this file is opened in a browser.
-    if (window.electronTesseract) {
-      window.Tesseract = window.electronTesseract;
-    } else {
-      document.write('<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"><\\/script>');
-    }
-  </script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script>
     // Storage keys are grouped here so app data and theme settings remain easy to maintain.
     const STORAGE_KEYS = {
@@ -735,6 +773,9 @@
       ocrImageInput: document.getElementById("ocrImageInput"),
       analyzeImageBtn: document.getElementById("analyzeImageBtn"),
       clearImageBtn: document.getElementById("clearImageBtn"),
+      installBanner: document.getElementById("installBanner"),
+      installBannerText: document.getElementById("installBannerText"),
+      dismissInstallBannerBtn: document.getElementById("dismissInstallBannerBtn"),
       ocrStatus: document.getElementById("ocrStatus"),
       ocrPreview: document.getElementById("ocrPreview"),
       ocrPreviewImage: document.getElementById("ocrPreviewImage"),
@@ -752,12 +793,15 @@
     let records = loadRecords().map(normalizeRecord);
     let ocrImageDataUrl = "";
     let ocrImageBitmap = null;
+    let deferredInstallPrompt = null;
     initialize();
 
     function initialize() {
       applySavedTheme();
       setDefaultDate();
       bindEvents();
+      registerServiceWorker();
+      configureInstallPrompt();
       render();
     }
 
@@ -772,6 +816,42 @@
       elements.ocrImageInput.addEventListener("change", handleImageSelection);
       elements.analyzeImageBtn.addEventListener("click", runOcrImport);
       elements.clearImageBtn.addEventListener("click", clearSelectedImage);
+      elements.dismissInstallBannerBtn.addEventListener("click", dismissInstallBanner);
+    }
+
+    async function registerServiceWorker() {
+      if (!("serviceWorker" in navigator)) {
+        return;
+      }
+
+      try {
+        await navigator.serviceWorker.register("./service-worker.js");
+      } catch (error) {
+        console.error("Service worker registration failed.", error);
+      }
+    }
+
+    function configureInstallPrompt() {
+      if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone) {
+        return;
+      }
+
+      const isiOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        elements.installBannerText.innerHTML = "<strong>Install app:</strong> This tracker can be installed on your device for quick offline access.";
+        elements.installBanner.hidden = false;
+      });
+
+      if (isiOS) {
+        elements.installBanner.hidden = false;
+      }
+    }
+
+    function dismissInstallBanner() {
+      elements.installBanner.hidden = true;
     }
 
     function loadRecords() {
@@ -1040,7 +1120,7 @@
 
       if (!window.Tesseract) {
         setOcrStatus("OCR library failed to load", "error");
-        alert("The OCR library could not be loaded. Please restart the app or check your internet connection for browser mode.");
+        alert("The OCR library could not be loaded. Please check your internet connection and refresh the page.");
         return;
       }
 

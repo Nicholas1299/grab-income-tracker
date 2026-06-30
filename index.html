@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grab Income Tracker</title>
+  <meta name="theme-color" content="#00b14f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Grab Income">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f6f4;
+      --bg-accent: radial-gradient(circle at top left, rgba(0, 177, 79, 0.18), transparent 35%),
+        linear-gradient(180deg, #f7faf8 0%, #edf4f0 100%);
+      --surface: rgba(255, 255, 255, 0.78);
+      --surface-strong: #ffffff;
+      --surface-muted: #eef3ef;
+      --text: #142019;
+      --text-soft: #587062;
+      --border: rgba(20, 32, 25, 0.08);
+      --shadow: 0 24px 60px rgba(19, 38, 28, 0.12);
+      --accent: #00b14f;
+      --accent-dark: #00893d;
+      --danger: #d64545;
+      --warning: #f59e0b;
+      --table-stripe: rgba(0, 177, 79, 0.04);
+    }
+
+    body.dark {
+      color-scheme: dark;
+      --bg: #0d1410;
+      --bg-accent: radial-gradient(circle at top left, rgba(0, 177, 79, 0.22), transparent 32%),
+        linear-gradient(180deg, #0f1712 0%, #0a110d 100%);
+      --surface: rgba(20, 31, 25, 0.82);
+      --surface-strong: #17231d;
+      --surface-muted: #101913;
+      --text: #edf7f0;
+      --text-soft: #9ab4a5;
+      --border: rgba(237, 247, 240, 0.08);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
+      --accent: #2bd66f;
+      --accent-dark: #17b457;
+      --danger: #ff6b6b;
+      --warning: #f7b84b;
+      --table-stripe: rgba(43, 214, 111, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+      background: var(--bg-accent);
+      color: var(--text);
+      transition: background 0.25s ease, color 0.25s ease;
+      padding:
+        env(safe-area-inset-top, 0px)
+        env(safe-area-inset-right, 0px)
+        env(safe-area-inset-bottom, 0px)
+        env(safe-area-inset-left, 0px);
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .app-shell {
+      width: min(1200px, calc(100% - 32px));
+      margin: 32px auto;
+      display: grid;
+      gap: 24px;
+    }
+
+    .hero,
+    .panel {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      padding: 28px;
+      display: grid;
+      grid-template-columns: 1.4fr 0.8fr;
+      gap: 24px;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -120px auto;
+      width: 220px;
+      height: 220px;
+      background: linear-gradient(135deg, rgba(0, 177, 79, 0.25), rgba(0, 177, 79, 0));
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(0, 177, 79, 0.12);
+      color: var(--accent-dark);
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .hero h1 {
+      margin: 16px 0 10px;
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      line-height: 0.95;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 56ch;
+      color: var(--text-soft);
+      line-height: 1.6;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    .toolbar button,
+    .toolbar .toggle {
+      min-height: 44px;
+    }
+
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-strong);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .toggle-track {
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background: rgba(88, 112, 98, 0.3);
+      position: relative;
+      transition: background 0.25s ease;
+    }
+
+    .toggle-track::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.25s ease;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+    }
+
+    body.dark .toggle-track {
+      background: var(--accent);
+    }
+
+    body.dark .toggle-track::after {
+      transform: translateX(20px);
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 380px) 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      padding: 24px;
+    }
+
+    .panel h2 {
+      margin: 0 0 18px;
+      font-size: 1.2rem;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .panel-header p {
+      margin: 0;
+      color: var(--text-soft);
+      font-size: 0.92rem;
+    }
+
+    form {
+      display: grid;
+      gap: 14px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    label {
+      display: grid;
+      gap: 8px;
+      font-size: 0.92rem;
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface-strong);
+      color: var(--text);
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .actions,
+    .export-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 16px;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .btn-secondary {
+      background: var(--surface-muted);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: rgba(214, 69, 69, 0.12);
+      color: var(--danger);
+      border: 1px solid rgba(214, 69, 69, 0.18);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      padding: 20px;
+      border-radius: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .stat-card span {
+      display: block;
+      color: var(--text-soft);
+      font-size: 0.88rem;
+      margin-bottom: 10px;
+    }
+
+    .stat-card strong {
+      font-size: clamp(1.4rem, 2vw, 2rem);
+      line-height: 1;
+    }
+
+    .records-wrap {
+      overflow: hidden;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+      background: var(--surface-strong);
+    }
+
+    th,
+    td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-soft);
+      background: var(--surface-muted);
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--table-stripe);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .row-btn {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      padding: 28px;
+      text-align: center;
+      color: var(--text-soft);
+      background: var(--surface-strong);
+      border: 1px dashed var(--border);
+      border-radius: 18px;
+    }
+
+    .footer-note {
+      color: var(--text-soft);
+      font-size: 0.88rem;
+      margin-top: 12px;
+    }
+
+    .install-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 18px;
+      border-radius: 18px;
+      border: 1px solid rgba(0, 177, 79, 0.14);
+      background: linear-gradient(135deg, rgba(0, 177, 79, 0.1), rgba(0, 177, 79, 0.04));
+      box-shadow: var(--shadow);
+    }
+
+    .install-banner p {
+      margin: 0;
+      color: var(--text-soft);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .install-banner strong {
+      color: var(--text);
+    }
+
+    .ocr-panel {
+      margin-bottom: 18px;
+      padding: 18px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(0, 177, 79, 0.08), rgba(0, 177, 79, 0.02));
+      border: 1px solid rgba(0, 177, 79, 0.16);
+      display: grid;
+      gap: 14px;
+    }
+
+    .ocr-panel h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .ocr-panel p {
+      margin: 0;
+      color: var(--text-soft);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .upload-box {
+      display: grid;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--surface-strong);
+      border: 1px dashed var(--border);
+    }
+
+    .upload-box input[type="file"] {
+      padding: 10px;
+      border-style: dashed;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      color: var(--text-soft);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .status-chip.busy {
+      background: rgba(245, 158, 11, 0.14);
+      color: var(--warning);
+    }
+
+    .status-chip.success {
+      background: rgba(0, 177, 79, 0.14);
+      color: var(--accent-dark);
+    }
+
+    .status-chip.error {
+      background: rgba(214, 69, 69, 0.14);
+      color: var(--danger);
+    }
+
+    .ocr-preview {
+      display: grid;
+      gap: 12px;
+    }
+
+    .ocr-preview img {
+      width: min(100%, 220px);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .ocr-results {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .ocr-result-card {
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface-strong);
+      border: 1px solid var(--border);
+    }
+
+    .ocr-result-card span {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text-soft);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .ocr-result-card strong {
+      font-size: 1rem;
+      word-break: break-word;
+    }
+
+    .mini-note {
+      color: var(--text-soft);
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 980px) {
+      .hero,
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .toolbar {
+        justify-content: flex-start;
+      }
+
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        width: min(100% - 20px, 1200px);
+        margin: 20px auto;
+      }
+
+      .hero,
+      .panel {
+        padding: 20px;
+        border-radius: 20px;
+      }
+
+      .field-grid,
+      .stats-grid,
+      .ocr-results {
+        grid-template-columns: 1fr;
+      }
+
+      .actions,
+      .export-actions,
+      .toolbar,
+      .install-banner {
+        flex-direction: column;
+      }
+
+      .btn,
+      .toggle {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <section class="hero">
+      <div>
+        <span class="eyebrow">Grab Earnings Dashboard</span>
+        <h1>Track every shift, fare, and expense in one place.</h1>
+        <p>
+          Log daily driving activity, review net earnings instantly, and keep an exportable record
+          of your Grab income history directly in your browser.
+        </p>
+      </div>
+      <div class="toolbar">
+        <label class="toggle" for="darkModeToggle" title="Toggle dark mode">
+          <span>Dark mode</span>
+          <input id="darkModeToggle" type="checkbox" hidden>
+          <span class="toggle-track" aria-hidden="true"></span>
+        </label>
+        <button id="exportCsvBtn" class="btn btn-secondary" type="button">Export CSV</button>
+        <button id="exportPdfBtn" class="btn btn-secondary" type="button">Export PDF</button>
+      </div>
+    </section>
+
+    <section class="stats-grid" id="statsGrid">
+      <article class="stat-card">
+        <span>Total Income</span>
+        <strong id="totalIncome">SGD 0.00</strong>
+      </article>
+      <article class="stat-card">
+        <span>Total Expenses</span>
+        <strong id="totalExpenses">SGD 0.00</strong>
+      </article>
+      <article class="stat-card">
+        <span>Net Income</span>
+        <strong id="netIncome">SGD 0.00</strong>
+      </article>
+      <article class="stat-card">
+        <span>Hourly Earnings</span>
+        <strong id="hourlyEarnings">SGD 0.00</strong>
+      </article>
+    </section>
+
+    <section id="installBanner" class="install-banner" hidden>
+      <p id="installBannerText">
+        <strong>Add to Home Screen:</strong> In Safari, tap Share, then choose <strong>Add to Home Screen</strong> for a full-screen app experience.
+      </p>
+      <button id="dismissInstallBannerBtn" class="btn btn-secondary" type="button">Hide</button>
+    </section>
+
+    <section class="content-grid">
+      <aside class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 id="formTitle">Add Record</h2>
+            <p>All changes save automatically in Local Storage.</p>
+          </div>
+        </div>
+
+        <section class="ocr-panel" aria-labelledby="ocrTitle">
+          <div>
+            <h3 id="ocrTitle">Import Grab Screenshot</h3>
+            <p>Upload a Grab earnings screenshot and extract date, income, tips, incentives, and estimated working hours into the form.</p>
+          </div>
+
+          <div class="upload-box">
+            <input id="ocrImageInput" type="file" accept="image/*">
+            <div class="actions">
+              <button class="btn btn-secondary" type="button" id="analyzeImageBtn">Run OCR</button>
+              <button class="btn btn-secondary" type="button" id="clearImageBtn">Clear Image</button>
+            </div>
+            <div id="ocrStatus" class="status-chip">No image selected</div>
+          </div>
+
+          <div id="ocrPreview" class="ocr-preview" hidden>
+            <img id="ocrPreviewImage" alt="Uploaded screenshot preview">
+            <div class="ocr-results" id="ocrResults"></div>
+          </div>
+
+          <p class="mini-note">
+            OCR uses on-device processing in the browser. Review the extracted values before saving, especially hours, tips, and incentives.
+          </p>
+        </section>
+
+        <form id="recordForm">
+          <input id="recordId" type="hidden">
+
+          <label>
+            Date
+            <input id="date" type="date" required>
+          </label>
+
+          <div class="field-grid">
+            <label>
+              Hours Worked
+              <input id="hoursWorked" type="number" min="0" step="0.1" placeholder="8.5" required>
+            </label>
+            <label>
+              Income
+              <input id="income" type="number" min="0" step="0.01" placeholder="180.00" required>
+            </label>
+          </div>
+
+          <div class="field-grid">
+            <label>
+              Tips
+              <input id="tips" type="number" min="0" step="0.01" placeholder="12.00" required>
+            </label>
+            <label>
+              Incentives
+              <input id="incentives" type="number" min="0" step="0.01" placeholder="0.00" required>
+            </label>
+          </div>
+
+          <div class="field-grid">
+            <label>
+              Expenses
+              <input id="expenses" type="number" min="0" step="0.01" placeholder="38.50" required>
+            </label>
+            <div></div>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-primary" type="submit" id="submitBtn">Save Record</button>
+            <button class="btn btn-secondary" type="button" id="resetBtn">Clear Form</button>
+          </div>
+        </form>
+
+        <p class="footer-note">
+          Net for each record is calculated as <strong>(Income + Tips + Incentives) - Expenses</strong>.
+        </p>
+      </aside>
+
+      <section class="panel records-wrap">
+        <div class="panel-header">
+          <div>
+            <h2>Records</h2>
+            <p id="recordCount">0 records tracked</p>
+          </div>
+          <div class="export-actions">
+            <button class="btn btn-secondary" type="button" id="clearAllBtn">Delete All</button>
+          </div>
+        </div>
+
+        <div id="emptyState" class="empty-state">
+          No records yet. Add your first Grab work day to start tracking earnings.
+        </div>
+
+        <div id="tableContainer" class="table-scroll" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Hours</th>
+                <th>Income</th>
+                <th>Tips</th>
+                <th>Incentives</th>
+                <th>Expenses</th>
+                <th>Net</th>
+                <th>Hourly</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script>
+    // Storage keys are grouped here so app data and theme settings remain easy to maintain.
+    const STORAGE_KEYS = {
+      records: "grab-income-tracker-records",
+      theme: "grab-income-tracker-theme"
+    };
+
+    const currencyFormatter = new Intl.NumberFormat("en-SG", {
+      style: "currency",
+      currency: "SGD"
+    });
+
+    const elements = {
+      body: document.body,
+      darkModeToggle: document.getElementById("darkModeToggle"),
+      form: document.getElementById("recordForm"),
+      formTitle: document.getElementById("formTitle"),
+      recordId: document.getElementById("recordId"),
+      date: document.getElementById("date"),
+      hoursWorked: document.getElementById("hoursWorked"),
+      income: document.getElementById("income"),
+      tips: document.getElementById("tips"),
+      incentives: document.getElementById("incentives"),
+      expenses: document.getElementById("expenses"),
+      submitBtn: document.getElementById("submitBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      clearAllBtn: document.getElementById("clearAllBtn"),
+      exportCsvBtn: document.getElementById("exportCsvBtn"),
+      exportPdfBtn: document.getElementById("exportPdfBtn"),
+      ocrImageInput: document.getElementById("ocrImageInput"),
+      analyzeImageBtn: document.getElementById("analyzeImageBtn"),
+      clearImageBtn: document.getElementById("clearImageBtn"),
+      installBanner: document.getElementById("installBanner"),
+      installBannerText: document.getElementById("installBannerText"),
+      dismissInstallBannerBtn: document.getElementById("dismissInstallBannerBtn"),
+      ocrStatus: document.getElementById("ocrStatus"),
+      ocrPreview: document.getElementById("ocrPreview"),
+      ocrPreviewImage: document.getElementById("ocrPreviewImage"),
+      ocrResults: document.getElementById("ocrResults"),
+      totalIncome: document.getElementById("totalIncome"),
+      totalExpenses: document.getElementById("totalExpenses"),
+      netIncome: document.getElementById("netIncome"),
+      hourlyEarnings: document.getElementById("hourlyEarnings"),
+      recordCount: document.getElementById("recordCount"),
+      emptyState: document.getElementById("emptyState"),
+      tableContainer: document.getElementById("tableContainer"),
+      recordsTableBody: document.getElementById("recordsTableBody")
+    };
+
+    let records = loadRecords().map(normalizeRecord);
+    let ocrImageDataUrl = "";
+    let ocrImageBitmap = null;
+    let deferredInstallPrompt = null;
+    initialize();
+
+    function initialize() {
+      applySavedTheme();
+      setDefaultDate();
+      bindEvents();
+      registerServiceWorker();
+      configureInstallPrompt();
+      render();
+    }
+
+    function bindEvents() {
+      elements.form.addEventListener("submit", handleFormSubmit);
+      elements.resetBtn.addEventListener("click", resetForm);
+      elements.clearAllBtn.addEventListener("click", clearAllRecords);
+      elements.exportCsvBtn.addEventListener("click", exportToCsv);
+      elements.exportPdfBtn.addEventListener("click", exportToPdf);
+      elements.darkModeToggle.addEventListener("change", toggleTheme);
+      elements.recordsTableBody.addEventListener("click", handleTableActions);
+      elements.ocrImageInput.addEventListener("change", handleImageSelection);
+      elements.analyzeImageBtn.addEventListener("click", runOcrImport);
+      elements.clearImageBtn.addEventListener("click", clearSelectedImage);
+      elements.dismissInstallBannerBtn.addEventListener("click", dismissInstallBanner);
+    }
+
+    async function registerServiceWorker() {
+      if (!("serviceWorker" in navigator)) {
+        return;
+      }
+
+      try {
+        await navigator.serviceWorker.register("./service-worker.js");
+      } catch (error) {
+        console.error("Service worker registration failed.", error);
+      }
+    }
+
+    function configureInstallPrompt() {
+      if (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone) {
+        return;
+      }
+
+      const isiOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        deferredInstallPrompt = event;
+        elements.installBannerText.innerHTML = "<strong>Install app:</strong> This tracker can be installed on your device for quick offline access.";
+        elements.installBanner.hidden = false;
+      });
+
+      if (isiOS) {
+        elements.installBanner.hidden = false;
+      }
+    }
+
+    function dismissInstallBanner() {
+      elements.installBanner.hidden = true;
+    }
+
+    function loadRecords() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEYS.records);
+        return stored ? JSON.parse(stored) : [];
+      } catch (error) {
+        console.error("Failed to load records from local storage.", error);
+        return [];
+      }
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEYS.records, JSON.stringify(records));
+    }
+
+    function normalizeRecord(record) {
+      return {
+        id: record.id || crypto.randomUUID(),
+        date: record.date || "",
+        hoursWorked: sanitizeNumber(record.hoursWorked),
+        income: sanitizeNumber(record.income),
+        tips: sanitizeNumber(record.tips),
+        incentives: sanitizeNumber(record.incentives),
+        expenses: sanitizeNumber(record.expenses)
+      };
+    }
+
+    function applySavedTheme() {
+      const savedTheme = localStorage.getItem(STORAGE_KEYS.theme);
+      const useDarkMode = savedTheme === "dark";
+      elements.body.classList.toggle("dark", useDarkMode);
+      elements.darkModeToggle.checked = useDarkMode;
+    }
+
+    function toggleTheme() {
+      const useDarkMode = elements.darkModeToggle.checked;
+      elements.body.classList.toggle("dark", useDarkMode);
+      localStorage.setItem(STORAGE_KEYS.theme, useDarkMode ? "dark" : "light");
+    }
+
+    function setDefaultDate() {
+      if (!elements.date.value) {
+        elements.date.value = new Date().toISOString().split("T")[0];
+      }
+    }
+
+    function handleFormSubmit(event) {
+      event.preventDefault();
+
+      const record = {
+        id: elements.recordId.value || crypto.randomUUID(),
+        date: elements.date.value,
+        hoursWorked: sanitizeNumber(elements.hoursWorked.value),
+        income: sanitizeNumber(elements.income.value),
+        tips: sanitizeNumber(elements.tips.value),
+        incentives: sanitizeNumber(elements.incentives.value),
+        expenses: sanitizeNumber(elements.expenses.value)
+      };
+
+      if (!record.date || record.hoursWorked <= 0) {
+        alert("Please enter a valid date and hours worked greater than zero.");
+        return;
+      }
+
+      const existingIndex = records.findIndex((item) => item.id === record.id);
+
+      if (existingIndex >= 0) {
+        records[existingIndex] = record;
+      } else {
+        records.push(record);
+      }
+
+      records.sort((a, b) => new Date(b.date) - new Date(a.date));
+      saveRecords();
+      render();
+      resetForm();
+    }
+
+    function resetForm() {
+      elements.form.reset();
+      elements.recordId.value = "";
+      elements.formTitle.textContent = "Add Record";
+      elements.submitBtn.textContent = "Save Record";
+      setDefaultDate();
+    }
+
+    function handleTableActions(event) {
+      const actionButton = event.target.closest("button[data-action]");
+      if (!actionButton) {
+        return;
+      }
+
+      const { action, id } = actionButton.dataset;
+
+      if (action === "edit") {
+        editRecord(id);
+      }
+
+      if (action === "delete") {
+        deleteRecord(id);
+      }
+    }
+
+    function editRecord(id) {
+      const record = records.find((item) => item.id === id);
+      if (!record) {
+        return;
+      }
+
+      elements.recordId.value = record.id;
+      elements.date.value = record.date;
+      elements.hoursWorked.value = record.hoursWorked;
+      elements.income.value = record.income;
+      elements.tips.value = record.tips;
+      elements.incentives.value = record.incentives;
+      elements.expenses.value = record.expenses;
+      elements.formTitle.textContent = "Edit Record";
+      elements.submitBtn.textContent = "Update Record";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function deleteRecord(id) {
+      const confirmed = window.confirm("Delete this record?");
+      if (!confirmed) {
+        return;
+      }
+
+      records = records.filter((item) => item.id !== id);
+      saveRecords();
+      render();
+
+      if (elements.recordId.value === id) {
+        resetForm();
+      }
+    }
+
+    function clearAllRecords() {
+      if (!records.length) {
+        return;
+      }
+
+      const confirmed = window.confirm("Delete all records?");
+      if (!confirmed) {
+        return;
+      }
+
+      records = [];
+      saveRecords();
+      render();
+      resetForm();
+    }
+
+    function render() {
+      renderStats();
+      renderTable();
+    }
+
+    function renderStats() {
+      const totals = calculateTotals(records);
+      elements.totalIncome.textContent = currencyFormatter.format(totals.totalIncome);
+      elements.totalExpenses.textContent = currencyFormatter.format(totals.totalExpenses);
+      elements.netIncome.textContent = currencyFormatter.format(totals.netIncome);
+      elements.hourlyEarnings.textContent = currencyFormatter.format(totals.hourlyEarnings);
+      elements.recordCount.textContent = `${records.length} record${records.length === 1 ? "" : "s"} tracked`;
+    }
+
+    function renderTable() {
+      if (!records.length) {
+        elements.recordsTableBody.innerHTML = "";
+        elements.emptyState.hidden = false;
+        elements.tableContainer.hidden = true;
+        return;
+      }
+
+      elements.emptyState.hidden = true;
+      elements.tableContainer.hidden = false;
+
+      elements.recordsTableBody.innerHTML = records.map((record) => {
+        const gross = record.income + record.tips + record.incentives;
+        const net = gross - record.expenses;
+        const hourly = record.hoursWorked > 0 ? net / record.hoursWorked : 0;
+
+        return `
+          <tr>
+            <td>${formatDate(record.date)}</td>
+            <td>${record.hoursWorked.toFixed(1)}</td>
+            <td>${currencyFormatter.format(record.income)}</td>
+            <td>${currencyFormatter.format(record.tips)}</td>
+            <td>${currencyFormatter.format(record.incentives)}</td>
+            <td>${currencyFormatter.format(record.expenses)}</td>
+            <td>${currencyFormatter.format(net)}</td>
+            <td>${currencyFormatter.format(hourly)}</td>
+            <td>
+              <div class="row-actions">
+                <button class="row-btn" type="button" data-action="edit" data-id="${record.id}">Edit</button>
+                <button class="row-btn" type="button" data-action="delete" data-id="${record.id}">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function calculateTotals(list) {
+      const aggregate = list.reduce((totals, record) => {
+        const gross = record.income + record.tips + record.incentives;
+        const net = gross - record.expenses;
+
+        totals.totalIncome += gross;
+        totals.totalExpenses += record.expenses;
+        totals.netIncome += net;
+        totals.totalHours += record.hoursWorked;
+
+        return totals;
+      }, {
+        totalIncome: 0,
+        totalExpenses: 0,
+        netIncome: 0,
+        totalHours: 0
+      });
+
+      aggregate.hourlyEarnings = aggregate.totalHours > 0
+        ? aggregate.netIncome / aggregate.totalHours
+        : 0;
+
+      return aggregate;
+    }
+
+    function sanitizeNumber(value) {
+      const parsed = Number.parseFloat(value);
+      return Number.isFinite(parsed) ? parsed : 0;
+    }
+
+    async function handleImageSelection(event) {
+      const [file] = event.target.files || [];
+
+      if (!file) {
+        clearSelectedImage();
+        return;
+      }
+
+      ocrImageDataUrl = await readFileAsDataUrl(file);
+      ocrImageBitmap = await loadImageBitmap(ocrImageDataUrl);
+      elements.ocrPreview.hidden = false;
+      elements.ocrPreviewImage.src = ocrImageDataUrl;
+      elements.ocrResults.innerHTML = "";
+      setOcrStatus("Image ready for OCR", "success");
+    }
+
+    function clearSelectedImage() {
+      elements.ocrImageInput.value = "";
+      ocrImageDataUrl = "";
+      ocrImageBitmap = null;
+      elements.ocrPreview.hidden = true;
+      elements.ocrPreviewImage.removeAttribute("src");
+      elements.ocrResults.innerHTML = "";
+      setOcrStatus("No image selected");
+    }
+
+    async function runOcrImport() {
+      if (!ocrImageBitmap) {
+        alert("Please choose a Grab screenshot first.");
+        return;
+      }
+
+      if (!window.Tesseract) {
+        setOcrStatus("OCR library failed to load", "error");
+        alert("The OCR library could not be loaded. Please check your internet connection and refresh the page.");
+        return;
+      }
+
+      try {
+        setOcrStatus("Running OCR on screenshot...", "busy");
+
+        // OCR runs over the main screenshot, then a focused crop helps read the selected date bubble.
+        const fullText = await recognizeCanvasText(renderImageRegion(ocrImageBitmap), "eng+chi_sim");
+        const dayBubbleCanvas = extractSelectedDayBubble(ocrImageBitmap);
+        const dayText = dayBubbleCanvas ? await recognizeCanvasText(dayBubbleCanvas, "eng") : "";
+
+        const parsed = parseGrabScreenshotText(fullText, dayText);
+        applyOcrResultToForm(parsed);
+        renderOcrResults(parsed);
+        setOcrStatus("OCR complete. Review the form before saving.", "success");
+      } catch (error) {
+        console.error("OCR import failed.", error);
+        setOcrStatus("OCR failed on this image", "error");
+        alert("OCR could not extract the screenshot data. You can try another image or enter the values manually.");
+      }
+    }
+
+    function setOcrStatus(message, tone = "") {
+      elements.ocrStatus.textContent = message;
+      elements.ocrStatus.className = "status-chip";
+      if (tone) {
+        elements.ocrStatus.classList.add(tone);
+      }
+    }
+
+    function applyOcrResultToForm(parsed) {
+      if (parsed.date) {
+        elements.date.value = parsed.date;
+      }
+
+      if (parsed.hoursWorked > 0) {
+        elements.hoursWorked.value = parsed.hoursWorked.toFixed(1);
+      }
+
+      elements.income.value = parsed.income.toFixed(2);
+      elements.tips.value = parsed.tips.toFixed(2);
+      elements.incentives.value = parsed.incentives.toFixed(2);
+
+      if (!elements.expenses.value) {
+        elements.expenses.value = "0.00";
+      }
+    }
+
+    function renderOcrResults(parsed) {
+      const resultItems = [
+        ["Date", parsed.date || "Not found"],
+        ["Income", currencyFormatter.format(parsed.income)],
+        ["Tips", currencyFormatter.format(parsed.tips)],
+        ["Incentives", currencyFormatter.format(parsed.incentives)],
+        ["Hours", parsed.hoursWorked > 0 ? `${parsed.hoursWorked.toFixed(1)} hrs` : "Not found"],
+        ["Notes", parsed.notes || "No extra notes"]
+      ];
+
+      elements.ocrResults.innerHTML = resultItems.map(([label, value]) => `
+        <div class="ocr-result-card">
+          <span>${label}</span>
+          <strong>${value}</strong>
+        </div>
+      `).join("");
+    }
+
+    async function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function loadImageBitmap(dataUrl) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = dataUrl;
+      });
+    }
+
+    function renderImageRegion(image, crop = null) {
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      const source = crop || { x: 0, y: 0, width: image.width, height: image.height };
+
+      canvas.width = source.width;
+      canvas.height = source.height;
+      context.drawImage(
+        image,
+        source.x,
+        source.y,
+        source.width,
+        source.height,
+        0,
+        0,
+        source.width,
+        source.height
+      );
+
+      return canvas;
+    }
+
+    async function recognizeCanvasText(canvas, language) {
+      const result = await window.Tesseract.recognize(canvas, language, {
+        logger: ({ status, progress }) => {
+          if (status === "recognizing text") {
+            const percentage = Math.round(progress * 100);
+            setOcrStatus(`Running OCR... ${percentage}%`, "busy");
+          }
+        }
+      });
+
+      return result.data.text || "";
+    }
+
+    function extractSelectedDayBubble(image) {
+      const scanHeight = Math.floor(image.height * 0.28);
+      const scanCanvas = renderImageRegion(image, { x: 0, y: 0, width: image.width, height: scanHeight });
+      const context = scanCanvas.getContext("2d", { willReadFrequently: true });
+      const { data, width, height } = context.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+
+      let minX = width;
+      let minY = height;
+      let maxX = 0;
+      let maxY = 0;
+      let hitCount = 0;
+
+      // The selected day chip in Grab is a saturated green circle. This isolates it for a more reliable digit OCR pass.
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const index = (y * width + x) * 4;
+          const r = data[index];
+          const g = data[index + 1];
+          const b = data[index + 2];
+
+          if (g > 135 && r < 110 && b < 110 && g - r > 40 && g - b > 25) {
+            minX = Math.min(minX, x);
+            minY = Math.min(minY, y);
+            maxX = Math.max(maxX, x);
+            maxY = Math.max(maxY, y);
+            hitCount += 1;
+          }
+        }
+      }
+
+      if (hitCount < 80 || maxX <= minX || maxY <= minY) {
+        return null;
+      }
+
+      const padding = 14;
+      const crop = {
+        x: Math.max(0, minX - padding),
+        y: Math.max(0, minY - padding),
+        width: Math.min(width - Math.max(0, minX - padding), (maxX - minX) + padding * 2),
+        height: Math.min(height - Math.max(0, minY - padding), (maxY - minY) + padding * 2)
+      };
+
+      return renderImageRegion(scanCanvas, crop);
+    }
+
+    function parseGrabScreenshotText(fullText, dayText) {
+      const normalizedText = fullText
+        .replace(/[Ss]\$/g, "S$")
+        .replace(/[\uFF0C\u3001]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      const detailIncome = extractFirstAmount(normalizedText, /\u914d\u9001\u51c0\u6536\u5165.{0,16}?([0-9]+(?:\.[0-9]{2})?)/i);
+      const baseIncome = extractFirstAmount(normalizedText, /\u5916\u5356\u57fa\u672c\u6536\u5165.{0,16}?([0-9]+(?:\.[0-9]{2})?)/i);
+      const incomeAdjustment = extractFirstAmount(normalizedText, /\u6536\u5165\u5fae\u8c03.{0,16}?([0-9]+(?:\.[0-9]{2})?)/i);
+      const headlineNetIncome = extractFirstAmount(normalizedText, /\u60a8\u7684\u51c0\u6536\u5165.{0,24}?S?\$?\s*([0-9]+(?:\.[0-9]{2})?)/i);
+      const orderListIncome = extractLargestCurrencyAmount(normalizedText);
+      const income = detailIncome || headlineNetIncome || (baseIncome + incomeAdjustment) || orderListIncome;
+      const tips = extractTaggedAmount(normalizedText, ["\u5c0f\u8d39", "tips", "tip"]);
+      const incentives = extractTaggedAmount(normalizedText, ["\u5956\u52b1", "incentive", "bonus", "\u4f18\u60e0"]);
+      const hoursWorked = estimateHoursWorked(normalizedText);
+      const date = inferScreenshotDate(normalizedText, dayText);
+      const isTodayIncomeScreen = /\u4eca\u65e5\u6536\u5165|today income/i.test(normalizedText);
+
+      const notes = [];
+      if (!tips && /\u5c0f\u8d39|tip/i.test(normalizedText)) {
+        notes.push("Tip marker found but no tip amount was visible in the screenshot.");
+      }
+      if (!incentives && /\u5956\u52b1|bonus|incentive|\u4f18\u60e0/i.test(normalizedText)) {
+        notes.push("Incentive marker found without a readable amount.");
+      }
+      if (incomeAdjustment > 0) {
+        notes.push(`Income adjustment detected: ${currencyFormatter.format(incomeAdjustment)}.`);
+      }
+      if (!hoursWorked) {
+        notes.push("Working hours were not clearly detected. Please edit if needed.");
+      }
+      if (!date && isTodayIncomeScreen) {
+        notes.push("Date was inferred from the Today Income screen.");
+      }
+
+      return {
+        date: date || (isTodayIncomeScreen ? getTodayIsoDate() : ""),
+        income,
+        tips,
+        incentives,
+        hoursWorked,
+        notes: notes.join(" ")
+      };
+    }
+
+    function extractFirstAmount(text, pattern) {
+      const match = text.match(pattern);
+      return match ? sanitizeNumber(match[1]) : 0;
+    }
+
+    function extractTaggedAmount(text, tags) {
+      for (const tag of tags) {
+        const escapedTag = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const pattern = new RegExp(`${escapedTag}.{0,16}?([0-9]+(?:\\.[0-9]{2})?)`, "i");
+        const value = extractFirstAmount(text, pattern);
+        if (value > 0) {
+          return value;
+        }
+      }
+
+      return 0;
+    }
+
+    function extractLargestCurrencyAmount(text) {
+      const amounts = [...text.matchAll(/\b([0-9]+(?:\.[0-9]{2}))\b/g)]
+        .map((match) => sanitizeNumber(match[1]))
+        .filter((value) => value > 0);
+
+      return amounts.length ? Math.max(...amounts) : 0;
+    }
+
+    function estimateHoursWorked(text) {
+      const times = [...text.matchAll(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g)]
+        .map((match) => Number(match[1]) * 60 + Number(match[2]))
+        .filter((minutes) => minutes >= 0);
+
+      if (times.length < 2) {
+        return 0;
+      }
+
+      const earliest = Math.min(...times);
+      const latest = Math.max(...times);
+      const spanHours = (latest - earliest) / 60;
+
+      if (spanHours <= 0) {
+        return 0;
+      }
+
+      // Add a small buffer because screenshots show order timestamps, not exact sign-on/off times.
+      return Math.max(0.5, Math.round((spanHours + 0.5) * 10) / 10);
+    }
+
+    function inferScreenshotDate(text, dayText) {
+      const year = new Date().getFullYear();
+      const day = inferDayNumber(dayText, text);
+      const month = inferMonthNumber(text, day);
+      const isTodayIncomeScreen = /\u4eca\u65e5\u6536\u5165|today income/i.test(text);
+
+      if ((!month || !day) && isTodayIncomeScreen) {
+        return getTodayIsoDate();
+      }
+
+      if (!month || !day) {
+        return "";
+      }
+
+      const date = new Date(year, month - 1, day);
+      if (Number.isNaN(date.getTime())) {
+        return "";
+      }
+
+      return date.toISOString().split("T")[0];
+    }
+
+    function inferMonthNumber(text, day = 0) {
+      const chineseMonthMatches = [...text.matchAll(/([\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341]{1,3})\u6708/g)]
+        .map((match) => chineseMonthToNumber(match[1]))
+        .filter(Boolean);
+
+      if (chineseMonthMatches.length >= 2) {
+        // In crossover headers like "五月/六月", low selected day numbers usually belong to the later month.
+        if (day > 0) {
+          return day <= 15 ? chineseMonthMatches[chineseMonthMatches.length - 1] : chineseMonthMatches[0];
+        }
+
+        return chineseMonthMatches[chineseMonthMatches.length - 1];
+      }
+
+      if (chineseMonthMatches.length === 1) {
+        return chineseMonthMatches[0];
+      }
+
+      const digitMonthMatches = [...text.matchAll(/\b(1[0-2]|[1-9])\s*\u6708/g)]
+        .map((match) => Number(match[1]))
+        .filter(Boolean);
+
+      if (digitMonthMatches.length >= 2) {
+        if (day > 0) {
+          return day <= 15 ? digitMonthMatches[digitMonthMatches.length - 1] : digitMonthMatches[0];
+        }
+
+        return digitMonthMatches[digitMonthMatches.length - 1];
+      }
+
+      if (digitMonthMatches.length === 1) {
+        return digitMonthMatches[0];
+      }
+
+      return 0;
+    }
+
+    function inferDayNumber(dayText, fullText) {
+      const bubbleDigits = (dayText.match(/\d{1,2}/) || [])[0];
+      if (bubbleDigits) {
+        return Number(bubbleDigits);
+      }
+
+      const fallbackCandidates = [...fullText.matchAll(/\b([1-9]|[12]\d|3[01])\b/g)]
+        .map((match) => Number(match[1]))
+        .filter((value) => value >= 1 && value <= 31);
+
+      return fallbackCandidates.length ? fallbackCandidates[fallbackCandidates.length - 1] : 0;
+    }
+
+    function chineseMonthToNumber(value) {
+      const monthMap = {
+        "\u4e00": 1,
+        "\u4e8c": 2,
+        "\u4e09": 3,
+        "\u56db": 4,
+        "\u4e94": 5,
+        "\u516d": 6,
+        "\u4e03": 7,
+        "\u516b": 8,
+        "\u4e5d": 9,
+        "\u5341": 10,
+        "\u5341\u4e00": 11,
+        "\u5341\u4e8c": 12
+      };
+
+      return monthMap[value] || 0;
+    }
+
+    function getTodayIsoDate() {
+      const today = new Date();
+      const offsetDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000);
+      return offsetDate.toISOString().split("T")[0];
+    }
+
+    function formatDate(dateString) {
+      const date = new Date(`${dateString}T00:00:00`);
+      return new Intl.DateTimeFormat("en-SG", {
+        year: "numeric",
+        month: "short",
+        day: "numeric"
+      }).format(date);
+    }
+
+    function exportToCsv() {
+      if (!records.length) {
+        alert("Add at least one record before exporting.");
+        return;
+      }
+
+      const rows = [
+        ["Date", "Hours Worked", "Income", "Tips", "Incentives", "Expenses", "Net Income", "Hourly Earnings"],
+        ...records.map((record) => {
+          const net = (record.income + record.tips + record.incentives) - record.expenses;
+          const hourly = record.hoursWorked > 0 ? net / record.hoursWorked : 0;
+          return [
+            record.date,
+            record.hoursWorked.toFixed(1),
+            record.income.toFixed(2),
+            record.tips.toFixed(2),
+            record.incentives.toFixed(2),
+            record.expenses.toFixed(2),
+            net.toFixed(2),
+            hourly.toFixed(2)
+          ];
+        })
+      ];
+
+      const csvContent = rows
+        .map((row) => row.map(escapeCsvValue).join(","))
+        .join("\r\n");
+
+      downloadFile("GrabIncomeTracker.csv", "text/csv;charset=utf-8;", csvContent);
+    }
+
+    function escapeCsvValue(value) {
+      const stringValue = String(value);
+      if (/[",\n]/.test(stringValue)) {
+        return `"${stringValue.replace(/"/g, "\"\"")}"`;
+      }
+      return stringValue;
+    }
+
+    function exportToPdf() {
+      if (!records.length) {
+        alert("Add at least one record before exporting.");
+        return;
+      }
+
+      const totals = calculateTotals(records);
+      const lines = [
+        "Grab Income Tracker",
+        `Generated: ${new Date().toLocaleString("en-SG")}`,
+        "",
+        `Total Income: ${currencyFormatter.format(totals.totalIncome)}`,
+        `Total Expenses: ${currencyFormatter.format(totals.totalExpenses)}`,
+        `Net Income: ${currencyFormatter.format(totals.netIncome)}`,
+        `Hourly Earnings: ${currencyFormatter.format(totals.hourlyEarnings)}`,
+        "",
+        "Records"
+      ];
+
+      records.forEach((record, index) => {
+        const net = (record.income + record.tips + record.incentives) - record.expenses;
+        const hourly = record.hoursWorked > 0 ? net / record.hoursWorked : 0;
+        lines.push(
+          `${index + 1}. ${record.date} | Hours ${record.hoursWorked.toFixed(1)} | Income ${record.income.toFixed(2)} | Tips ${record.tips.toFixed(2)} | Incentives ${record.incentives.toFixed(2)} | Expenses ${record.expenses.toFixed(2)} | Net ${net.toFixed(2)} | Hourly ${hourly.toFixed(2)}`
+        );
+      });
+
+      const pdfBytes = buildSimplePdf(lines);
+      const blob = new Blob([pdfBytes], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, "GrabIncomeTracker.pdf");
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // This minimal PDF writer keeps the app fully self-contained without external libraries.
+    function buildSimplePdf(lines) {
+      const encoder = new TextEncoder();
+      const pdfLines = ["%PDF-1.4"];
+      const offsets = [0];
+
+      const contentLines = ["BT", "/F1 10 Tf", "40 790 Td", "14 TL"];
+      lines.forEach((line, index) => {
+        const escaped = line
+          .replace(/\\/g, "\\\\")
+          .replace(/\(/g, "\\(")
+          .replace(/\)/g, "\\)");
+
+        if (index === 0) {
+          contentLines.push(`(${escaped}) Tj`);
+        } else {
+          contentLines.push("T*");
+          contentLines.push(`(${escaped}) Tj`);
+        }
+      });
+      contentLines.push("ET");
+      const contentStream = contentLines.join("\n");
+
+      const objects = [
+        "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
+        "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+        "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj",
+        "4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj",
+        `5 0 obj << /Length ${encoder.encode(contentStream).length} >> stream\n${contentStream}\nendstream endobj`
+      ];
+
+      objects.forEach((objectText) => {
+        offsets.push(encoder.encode(pdfLines.join("\n") + "\n").length);
+        pdfLines.push(objectText);
+      });
+
+      const xrefStart = encoder.encode(pdfLines.join("\n") + "\n").length;
+      pdfLines.push(`xref\n0 ${objects.length + 1}`);
+      pdfLines.push("0000000000 65535 f ");
+
+      for (let i = 1; i < offsets.length; i += 1) {
+        pdfLines.push(`${String(offsets[i]).padStart(10, "0")} 00000 n `);
+      }
+
+      pdfLines.push("trailer");
+      pdfLines.push(`<< /Size ${objects.length + 1} /Root 1 0 R >>`);
+      pdfLines.push("startxref");
+      pdfLines.push(String(xrefStart));
+      pdfLines.push("%%EOF");
+
+      return encoder.encode(pdfLines.join("\n"));
+    }
+
+    function downloadFile(filename, mimeType, content) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, filename);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function triggerDownload(url, filename) {
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+  </script>
+</body>
+</html>
