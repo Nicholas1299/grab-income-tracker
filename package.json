@@ -1,0 +1,39 @@
+{
+  "name": "grab-income-tracker",
+  "productName": "Grab Income Tracker",
+  "version": "1.0.0",
+  "description": "Electron desktop app for tracking Grab income records with OCR import.",
+  "main": "main.js",
+  "author": "",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.codexpractice.grabincometracker",
+    "productName": "Grab Income Tracker",
+    "files": [
+      "GrabIncomeTracker.html",
+      "main.js",
+      "preload.js",
+      "node_modules/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "signAndEditExecutable": false,
+      "target": [
+        "portable"
+      ]
+    }
+  },
+  "dependencies": {
+    "tesseract.js": "^5.1.1"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  }
+}
